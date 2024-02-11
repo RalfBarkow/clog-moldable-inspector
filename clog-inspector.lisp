@@ -4,26 +4,22 @@
 
 (in-package :clog-inspector)
 
-(defvar *inspector-running* nil)
+(defvar *object* nil)
 
-(defvar *body* nil)
-
-(defun initialize ()
-  (unless (clog:is-running-p)
-    (clog:initialize nil :boot-file "/debug.html"))
-  (unless *inspector-running*
-    (clog:set-on-new-window (lambda (body)
-                              (clog-connection:debug-mode (clog::connection-id body))
-                              (clog-web:clog-web-initialize body)
-                              (clog-gui:clog-gui-initialize body)
-                              (setf *body* body))
-                            :path "/inspector")
-    (setf *inspector-running* t)
-    (clog:open-browser :url (format nil "http://127.0.0.1:~A/inspector" clog:*clog-port*))))
+(defun on-new-window (body)
+  (let* ((view (first (views:all-views *object*)))
+         (html-document (clog:html-document body))
+         (view-div (clog:create-div body)))
+    (setf (clog:title html-document) (views:title view))
+    (setf (clog:inner-html view-div) (views:html view))))
 
 (defun clog-inspect (object)
-  (initialize)
-  (let ((view (first (views:all-views object)))
-         (html-document (clog:html-document *body*)))
-    (setf (clog:title html-document) (views:title view))
-    (clog:put html-document (views:html view))))
+  (setf *object* object)
+  (clog:open-browser :url (format nil "http://127.0.0.1:~A/inspector" clog:*clog-port*)))
+
+;;
+;; Initialization
+;;
+(clog:initialize nil)
+(clog:set-on-new-window #'on-new-window
+                        :path "/inspector")
