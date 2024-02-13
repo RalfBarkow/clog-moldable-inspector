@@ -9,7 +9,6 @@
 (defun activate-view (pane ids active-id)
   (dolist (id ids)
     (setf (clog:hiddenp (clog:attach-as-child pane id)) t))
-  (format t "Activating view: ~a~%" active-id)
   (setf (clog:hiddenp (clog:attach-as-child pane active-id)) nil))
 
 (defun create-inspector-tabs (pane views ids)
@@ -17,14 +16,13 @@
         (tabs (clog:create-div pane :class "inspector-tabs")))
     (loop for tab-text in view-titles
           for id in ids
-          do (let ((tab (clog:create-button tabs
+          do (let ((id-in-closure id)
+                   (tab (clog:create-button tabs
                                             :content tab-text
                                             :class "inspector-tab")))
-               (format t "Tab ~a activates view ~a~%" tab-text id)
                (clog:set-on-click tab #'(lambda (obj)
                                           (declare (ignore obj))
-                                          (format t "Click on ~a~%" tab-text)
-                                          (activate-view pane ids id)))))))
+                                          (activate-view pane ids id-in-closure)))))))
 
 (defun create-inspector-pane (body views)
   (let* ((sorted-views (sort (copy-list views) #'< :key #'views:priority))
