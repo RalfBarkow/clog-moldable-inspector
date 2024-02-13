@@ -6,6 +6,17 @@
 
 (defvar *object* nil)
 
+(defun children (element)
+  (loop for child = (clog:first-child element) then (clog:next-sibling child)
+        until (equal (clog:html-id child) "undefined")
+        collect child))
+
+(defun activate-tab (tabs active-id)
+  (dolist (child (children tabs))
+    (if (string= (clog:html-id child) active-id)
+        (clog:add-class child "active")
+        (clog:remove-class child "active"))))
+
 (defun activate-view (pane ids active-id)
   (dolist (id ids)
     (setf (clog:hiddenp (clog:attach-as-child pane id)) t))
@@ -19,10 +30,13 @@
           do (let ((id-in-closure id)
                    (tab (clog:create-button tabs
                                             :content tab-text
-                                            :class "inspector-tab")))
+                                            :html-id (gensym "tab"))))
                (clog:set-on-click tab #'(lambda (obj)
                                           (declare (ignore obj))
-                                          (activate-view pane ids id-in-closure)))))))
+                                          (activate-tab tabs (clog:html-id tab))
+                                          (activate-view pane ids id-in-closure)))))
+    (activate-tab tabs (clog:html-id (first (children tabs))))
+    (activate-view pane ids (first ids))))
 
 (defun create-inspector-pane (body views)
   (let* ((sorted-views (sort (copy-list views) #'< :key #'views:priority))
@@ -30,14 +44,43 @@
          (ids (mapcar #'(lambda (x) (declare (ignore x)) (gensym "view"))
                       sorted-views))
          (tabs (create-inspector-tabs pane sorted-views ids))
-         (main (clog:create-div pane :class "inspector-main")))
+         (main (clog:create-div pane :class "inspector-body")))
     (loop for view in sorted-views
           for id in ids
           do (let ((view-element (clog:create-div main :html-id id)))
                (setf (clog:inner-html view-element) (views:html view))
                (setf (clog:hiddenp view-element) (not (equal id (first ids))))))))
 
+(defparameter *css*
+"
+.inspector-pane {
+  width: 400px;
+  padding: 10px;
+}
+.inspector-tabs {
+  overflow: hidden;
+  border: 1px solid #ccc;
+  background-color: #f1f1f1;
+}
+.inspector-tabs button {
+  background-color: inherit;
+  float: left;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  padding: 5px 6px;
+}
+.inspector-tabs button:hover {
+  background-color: #ddd;
+}
+.inspector-tabs button.active {
+  background-color: #ccc;
+}
+")
+
 (defun on-new-window (body)
+  (let ((sb (clog:create-style-block body)))
+    (setf (clog:text sb) *css*))
   (let ((html-document (clog:html-document body)))
     (setf (clog:title html-document) "Inspector"))
   (create-inspector-pane body (views:all-views *object*)))
