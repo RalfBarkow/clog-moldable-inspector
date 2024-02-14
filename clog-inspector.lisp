@@ -75,11 +75,14 @@
 (defparameter *css*
 "
 .inspector-pane {
-  width: 400px;
-  padding: 10px;
+  width: 500px;
+  height: 700px;
+  margin: 10px;
+  border: 1px solid #ccc;
+  box-sizing:border-box;
 }
 .inspector-title-bar {
-  background-color: #ddd;
+  background-color: #ccc;
   padding: 5px 6px;
 }
 .inspector-tabs {
@@ -100,6 +103,9 @@
 }
 .inspector-tabs button.active {
   background-color: #ccc;
+}
+.inspector-body {
+  overflow: auto;
 }
 ")
 
