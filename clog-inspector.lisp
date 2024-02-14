@@ -9,8 +9,10 @@
 ;; shown as a headline on top of an inspector.
 ;;
 
-(defun print-string (object max-length)
-  (str:shorten max-length (write-to-string object :escape t :length max-length)))
+(defun print-string-with-class-prefix (object max-length)
+  (->> (write-to-string object :escape t :length max-length)
+       (str:concat (str:downcase (class-name (class-of object))) " ")
+       (str:shorten max-length)))
 
 ;;
 ;; Construct the HTML/DOM representation of the inspector
@@ -32,6 +34,10 @@
     (setf (clog:hiddenp (clog:attach-as-child pane id)) t))
   (setf (clog:hiddenp (clog:attach-as-child pane active-id)) nil))
 
+(defun create-title-bar (pane object)
+  (clog:create-div pane :class "inspector-title-bar"
+                        :content (print-string-with-class-prefix object 40)))
+
 (defun create-inspector-tabs (pane views ids)
   (let ((view-titles (mapcar #'views:title views))
         (tabs (clog:create-div pane :class "inspector-tabs")))
@@ -48,24 +54,33 @@
     (activate-tab tabs (clog:html-id (first (children tabs))))
     (activate-view pane ids (first ids))))
 
-(defun create-inspector-pane (body views)
-  (let* ((sorted-views (sort (copy-list views) #'< :key #'views:priority))
-         (pane (clog:create-div body :class "inspector-pane"))
-         (ids (mapcar #'(lambda (x) (declare (ignore x)) (gensym "view"))
-                      sorted-views))
-         (tabs (create-inspector-tabs pane sorted-views ids))
-         (main (clog:create-div pane :class "inspector-body")))
-    (loop for view in sorted-views
+(defun create-inspector-body (pane views ids)
+  (let* ((body (clog:create-div pane :class "inspector-body")))
+    (loop for view in views
           for id in ids
-          do (let ((view-element (clog:create-div main :html-id id)))
+          do (let ((view-element (clog:create-div body :html-id id)))
                (setf (clog:inner-html view-element) (views:html view))
                (setf (clog:hiddenp view-element) (not (equal id (first ids))))))))
+
+(defun create-inspector-pane (body object)
+  (let* ((views (views:all-views object))
+         (sorted-views (sort (copy-list views) #'< :key #'views:priority))
+         (ids (mapcar #'(lambda (x) (declare (ignore x)) (gensym "view"))
+                      sorted-views))
+         (pane (clog:create-div body :class "inspector-pane")))
+    (create-title-bar pane object)
+    (create-inspector-tabs pane sorted-views ids)
+    (create-inspector-body pane sorted-views ids)))
 
 (defparameter *css*
 "
 .inspector-pane {
   width: 400px;
   padding: 10px;
+}
+.inspector-title-bar {
+  background-color: #ddd;
+  padding: 5px 6px;
 }
 .inspector-tabs {
   overflow: hidden;
@@ -105,7 +120,7 @@
     (setf (clog:text sb) *css*))
   (let ((html-document (clog:html-document body)))
     (setf (clog:title html-document) "Inspector"))
-  (create-inspector-pane body (views:all-views *object*)))
+  (create-inspector-pane body *object*))
 
 (defun clog-inspect (object)
   (setf *object* object)

@@ -10,6 +10,7 @@
   :serial t
   :depends-on (#:clog
                #:html-inspector-views
+               #:arrows
                #:str)
   :components ((:file "package")
                (:file "clog-inspector")))
