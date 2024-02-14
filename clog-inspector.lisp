@@ -4,7 +4,17 @@
 
 (in-package :clog-inspector)
 
-(defvar *object* nil)
+;;
+;; A length-limited print representation of an object,
+;; shown as a headline on top of an inspector.
+;;
+
+(defun print-string (object max-length)
+  (str:shorten max-length (write-to-string object :escape t :length max-length)))
+
+;;
+;; Construct the HTML/DOM representation of the inspector
+;;
 
 (defun children (element)
   (loop for child = (clog:first-child element) then (clog:next-sibling child)
@@ -77,6 +87,18 @@
   background-color: #ccc;
 }
 ")
+
+;;
+;; Open an inpector in a new browser tab or window.
+;; This is done by assigning the object to *object* and then
+;; opening the inspector URL in a browser. The browser connecting
+;; to the Lisp process causes on-new-window to be called, which
+;; reads *object*. This should be OK for the typical interactive
+;; use case, but if you call clog-inspect in a loop, you will probably
+;; get a mess.
+;;
+
+(defvar *object* nil)
 
 (defun on-new-window (body)
   (let ((sb (clog:create-style-block body)))

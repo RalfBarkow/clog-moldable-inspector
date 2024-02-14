@@ -9,6 +9,7 @@
   :version "0.0.1"
   :serial t
   :depends-on (#:clog
-               #:html-inspector-views)
+               #:html-inspector-views
+               #:str)
   :components ((:file "package")
                (:file "clog-inspector")))
