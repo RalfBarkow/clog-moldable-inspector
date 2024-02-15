@@ -106,6 +106,7 @@
 }
 .inspector-body {
   overflow: auto;
+  padding: 5px;
 }
 ")
 
