@@ -23,6 +23,11 @@
         until (equal (clog:html-id child) "undefined")
         collect child))
 
+(defun following-siblings (element)
+  (loop for sibling = (clog:next-sibling element) then (clog:next-sibling sibling)
+        until (equal (clog:html-id sibling) "undefined")
+        collect sibling))
+
 (defun activate-tab (tabs active-id)
   (dolist (child (children tabs))
     (if (string= (clog:html-id child) active-id)
@@ -64,15 +69,20 @@
 
 (defun set-object-references (view references)
   (dolist (ref references)
-    (let ((target (cdr ref))
-          (parent-of-current-pane (-> view
-                                      clog:parent-element
-                                      clog:parent-element
-                                      clog:parent-element)))
-      (clog:set-on-click (clog:attach-as-child view (car ref))
-                         #'(lambda (obj)
-                             (declare (ignore obj))
-                             (create-inspector-pane parent-of-current-pane target))))))
+    (let* ((target (cdr ref))
+           (current-pane (-> view
+                             clog:parent-element
+                             clog:parent-element))
+           (parent-of-current-pane (-> current-pane
+                                       clog:parent-element))
+           (ref-element (clog:attach-as-child view (car ref))))
+      (clog:set-on-mouse-click ref-element
+                               #'(lambda (obj event)
+                                   (declare (ignore obj))
+                                   (unless (getf event :shift-key)
+                                     (dolist (pane (following-siblings current-pane))
+                                       (clog:destroy pane)))
+                                   (create-inspector-pane parent-of-current-pane target))))))
 
 (defun create-inspector-body (pane views ids)
   (let* ((body (clog:create-div pane :class "inspector-body")))
@@ -81,7 +91,7 @@
           do (let ((view-element (clog:create-div body :html-id id)))
                (setf (clog:inner-html view-element) (views:html view))
                (set-object-references view-element(views:references view))
-               (setf (clog:hiddenp view-element) (not (equal id (first ids))))))))
+               (setf (clog:hiddenp view-t element) (not (equal id (first ids))))))))
 
 (defun create-inspector-pane (parent object)
   (let* ((views (views:all-views object))
