@@ -65,7 +65,8 @@
                                           (activate-tab tabs (clog:html-id tab))
                                           (activate-view pane ids id-in-closure)))))
     (activate-tab tabs (clog:html-id (first (children tabs))))
-    (activate-view pane ids (first ids))))
+    (activate-view pane ids (first ids))
+    tabs))
 
 (defun set-object-references (view references)
   (dolist (ref references)
@@ -84,31 +85,37 @@
                                        (clog:destroy pane)))
                                    (create-inspector-pane parent-of-current-pane target))))))
 
-(defun create-inspector-body (pane views ids)
+(defun create-inspector-body (pane height views ids)
   (let* ((body (clog:create-div pane :class "inspector-body")))
     (loop for view in views
           for id in ids
-          do (let ((view-element (clog:create-div body :html-id id)))
+          do (let ((view-element (clog:create-div body :html-id id :class "inspector-view")))
+               (setf (clog:hiddenp view-element) (not (equal id (first ids))))
+               (format t "Height of body: ~a~%" (clog:height body))
+               ;; The 90 pixesl account for the title bar, the tabs, and the
+               ;; various paddings and margins. There doesn't see to be a way
+               ;; to compute the exact value.
+               (setf (clog:height view-element) (- height 90))
                (setf (clog:inner-html view-element) (views:html view))
-               (set-object-references view-element(views:references view))
-               (setf (clog:hiddenp view-element) (not (equal id (first ids))))))))
+               (set-object-references view-element(views:references view))))))
 
 (defun create-inspector-pane (parent object)
   (let* ((views (views:all-views object))
          (sorted-views (sort (copy-list views) #'< :key #'views:priority))
          (ids (mapcar #'(lambda (x) (declare (ignore x)) (gensym "view"))
                       sorted-views))
+         (height (clog:height parent))
          (pane (clog:create-div parent :class "inspector-pane")))
     (create-title-bar pane object)
     (create-inspector-tabs pane sorted-views ids)
-    (create-inspector-body pane sorted-views ids)))
+    (create-inspector-body pane height sorted-views ids)))
 
 (defparameter *css*
 "
 .inspector {
   display: flex;
   justify-content: start;
-  height: 100vh;
+  height: 99vh;
 }
 .inspector-pane {
   flex-basis: 500px;
@@ -150,8 +157,11 @@
   background-color: #ccc;
 }
 .inspector-body {
-  overflow: auto;
   padding: 5px;
+}
+.inspector-view {
+  overflow: auto;
+  white-space: nowrap;
 }
 .view-button {
   background-color: inherit;
