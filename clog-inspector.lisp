@@ -91,7 +91,7 @@
           do (let ((view-element (clog:create-div body :html-id id)))
                (setf (clog:inner-html view-element) (views:html view))
                (set-object-references view-element(views:references view))
-               (setf (clog:hiddenp view-t element) (not (equal id (first ids))))))))
+               (setf (clog:hiddenp view-element) (not (equal id (first ids))))))))
 
 (defun create-inspector-pane (parent object)
   (let* ((views (views:all-views object))
