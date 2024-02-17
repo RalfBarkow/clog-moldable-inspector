@@ -106,8 +106,8 @@
          (title-bar (create-title-bar pane object))
          (tab-bar (create-inspector-tabs pane sorted-views ids))
          (height (- (clog:height pane)
-                    (parse-integer (clog:offset-height title-bar))
-                    (parse-integer (clog:offset-height tab-bar)))))
+                    (clog:offset-height title-bar)
+                    (clog:offset-height tab-bar))))
     (create-inspector-body pane height sorted-views ids)))
 
 (defparameter *css*
