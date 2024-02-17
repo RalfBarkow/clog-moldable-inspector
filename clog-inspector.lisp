@@ -91,11 +91,9 @@
           for id in ids
           do (let ((view-element (clog:create-div body :html-id id :class "inspector-view")))
                (setf (clog:hiddenp view-element) (not (equal id (first ids))))
-               (format t "Height of body: ~a~%" (clog:height body))
-               ;; The 90 pixesl account for the title bar, the tabs, and the
-               ;; various paddings and margins. There doesn't see to be a way
-               ;; to compute the exact value.
-               (setf (clog:height view-element) (- height 90))
+               ;; The 10 pixels account for the padding for inspector-view in the CSS.
+               ;; There doesn't see to be a way to retrieve this value via CLOG.
+               (setf (clog:height view-element) (- height 10))
                (setf (clog:inner-html view-element) (views:html view))
                (set-object-references view-element(views:references view))))))
 
@@ -104,10 +102,12 @@
          (sorted-views (sort (copy-list views) #'< :key #'views:priority))
          (ids (mapcar #'(lambda (x) (declare (ignore x)) (gensym "view"))
                       sorted-views))
-         (height (clog:height parent))
-         (pane (clog:create-div parent :class "inspector-pane")))
-    (create-title-bar pane object)
-    (create-inspector-tabs pane sorted-views ids)
+         (pane (clog:create-div parent :class "inspector-pane"))
+         (title-bar (create-title-bar pane object))
+         (tab-bar (create-inspector-tabs pane sorted-views ids))
+         (height (- (clog:height pane)
+                    (parse-integer (clog:offset-height title-bar))
+                    (parse-integer (clog:offset-height tab-bar)))))
     (create-inspector-body pane height sorted-views ids)))
 
 (defparameter *css*
@@ -119,7 +119,8 @@
 }
 .inspector-pane {
   flex-basis: 500px;
-  margin: 10px;
+  height: 100%;
+  margin: 0px 10px;
   border: 1px solid #ccc;
   box-sizing:border-box;
 }
