@@ -108,7 +108,9 @@
          (height (- (clog:height pane)
                     (clog:offset-height title-bar)
                     (clog:offset-height tab-bar))))
-    (create-inspector-body pane height sorted-views ids)))
+    (create-inspector-body pane height sorted-views ids)
+    (setf (clog:scroll-left parent)
+          (- (clog:scroll-width parent) (clog:client-width parent)))))
 
 (defparameter *css*
 "
@@ -116,9 +118,11 @@
   display: flex;
   justify-content: start;
   height: 99vh;
+  overflow: auto;
 }
 .inspector-pane {
-  flex-basis: 500px;
+  flex-basis: 400px;
+  min-width: 400px;
   height: 100%;
   margin: 0px 10px;
   border: 1px solid #ccc;
