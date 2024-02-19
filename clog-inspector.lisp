@@ -174,6 +174,9 @@
   outline: none;
   cursor: pointer;
 }
+.view-button:hover {
+  background-color: #ddd;
+}
 ")
 
 ;;
