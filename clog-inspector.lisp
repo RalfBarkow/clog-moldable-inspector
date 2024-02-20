@@ -42,7 +42,8 @@
 (defun create-title-bar (pane object)
   (let* ((bar (clog:create-div pane :class "inspector-title-bar"))
          (_ (clog:create-span bar
-                              :content (print-string-with-class-prefix object 40)))
+                              :content (markup:markup
+                                        (:span (print-string-with-class-prefix object 40)))))
          (close (clog:create-button bar
                                     :class "inspector-close-button"
                                     :content "×")))
