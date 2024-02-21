@@ -68,18 +68,12 @@
          (close (clog:create-button bar
                                     :class "inspector-close-button"
                                     :content "×")))
-    (format t "Title bar w: ~a~%" (clog:width bar))
     (multiple-value-bind (html references)
         (views:title-bar object)
       (setf (clog:inner-html title) html)
       (set-object-references title references))
-    (format t "Close button w: ~a~%" (clog:width close))
-    (format t "Close button cw: ~a~%" (clog:client-width close))
-    (format t "Close button ow: ~a~%" (clog:offset-width close))
-    (format t "Title w before: ~a~%" (clog:width title))
     (setf (clog:width title) (- (clog:width bar) (clog:offset-width close)))
     (setf (clog:overflow-x title) :hidden)
-    (format t "Title w after: ~a~%" (clog:width title))
     (clog:set-on-click close #'(lambda (obj)
                                  (declare (ignore obj))
                                  (clog:destroy pane)))
