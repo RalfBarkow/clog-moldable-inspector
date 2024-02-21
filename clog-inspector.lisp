@@ -138,8 +138,8 @@
   overflow: auto;
 }
 .inspector-pane {
-  flex-basis: 400px;
-  min-width: 400px;
+  flex-basis: 600px;
+  min-width: 600px;
   height: 100%;
   margin: 0px 10px;
   border: 1px solid #ccc;
