@@ -15,6 +15,29 @@
        (str:shorten max-length)))
 
 ;;
+;; Define the mouse click actions for the object references
+;; embedded in a DOM element.
+;;
+
+(defun set-object-references (element references)
+  (dolist (ref references)
+    (let* ((target (cdr ref))
+           (current-pane (-> element
+                             clog:parent-element
+                             clog:parent-element))
+           (parent-of-current-pane (-> current-pane
+                                       clog:parent-element))
+           (ref-element (clog:attach-as-child element (car ref))))
+      (clog:set-on-mouse-click ref-element
+                               #'(lambda (obj event)
+                                   (declare (ignore obj))
+                                   (unless (getf event :shift-key)
+                                     (dolist (pane (following-siblings current-pane))
+                                       (clog:destroy pane)))
+                                   (create-inspector-pane parent-of-current-pane target))))))
+
+
+;;
 ;; Construct the HTML/DOM representation of the inspector
 ;;
 
@@ -41,12 +64,22 @@
 
 (defun create-title-bar (pane object)
   (let* ((bar (clog:create-div pane :class "inspector-title-bar"))
-         (_ (clog:create-span bar
-                              :content (markup:markup
-                                        (:span (print-string-with-class-prefix object 40)))))
+         (title (clog:create-span bar))
          (close (clog:create-button bar
                                     :class "inspector-close-button"
                                     :content "×")))
+    (format t "Title bar w: ~a~%" (clog:width bar))
+    (multiple-value-bind (html references)
+        (views:title-bar object)
+      (setf (clog:inner-html title) html)
+      (set-object-references title references))
+    (format t "Close button w: ~a~%" (clog:width close))
+    (format t "Close button cw: ~a~%" (clog:client-width close))
+    (format t "Close button ow: ~a~%" (clog:offset-width close))
+    (format t "Title w before: ~a~%" (clog:width title))
+    (setf (clog:width title) (- (clog:width bar) (clog:offset-width close)))
+    (setf (clog:overflow-x title) :hidden)
+    (format t "Title w after: ~a~%" (clog:width title))
     (clog:set-on-click close #'(lambda (obj)
                                  (declare (ignore obj))
                                  (clog:destroy pane)))
@@ -69,23 +102,6 @@
     (activate-view pane ids (first ids))
     tabs))
 
-(defun set-object-references (view references)
-  (dolist (ref references)
-    (let* ((target (cdr ref))
-           (current-pane (-> view
-                             clog:parent-element
-                             clog:parent-element))
-           (parent-of-current-pane (-> current-pane
-                                       clog:parent-element))
-           (ref-element (clog:attach-as-child view (car ref))))
-      (clog:set-on-mouse-click ref-element
-                               #'(lambda (obj event)
-                                   (declare (ignore obj))
-                                   (unless (getf event :shift-key)
-                                     (dolist (pane (following-siblings current-pane))
-                                       (clog:destroy pane)))
-                                   (create-inspector-pane parent-of-current-pane target))))))
-
 (defun create-inspector-body (pane height views ids)
   (let* ((body (clog:create-div pane :class "inspector-body")))
     (loop for view in views
@@ -96,7 +112,7 @@
                ;; There doesn't see to be a way to retrieve this value via CLOG.
                (setf (clog:height view-element) (- height 10))
                (setf (clog:inner-html view-element) (views:html view))
-               (set-object-references view-element(views:references view))))))
+               (set-object-references view-element (views:references view))))))
 
 (defun create-inspector-pane (parent object)
   (let* ((views (views:all-views object))
@@ -131,9 +147,12 @@
 }
 .inspector-title-bar {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: nowrap;
+  justify-content: start;
+  align-items: center;
   background-color: #ccc;
   padding: 5px 6px;
+  white-space: nowrap;
 }
 .inspector-title-bar button {
   background-color: inherit;
@@ -142,6 +161,23 @@
   outline: none;
   cursor: pointer;
   padding: 0px 5px;
+}
+.inspector-title-bar-class {
+  cursor: pointer;
+  display: inline;
+  padding: 0px 5px;
+}
+.inspector-title-bar-class:hover {
+  background-color: #aaa;
+}
+.inspector-title-bar-object {
+  cursor: pointer;
+  display: inline;
+  overflow: hidden;
+  padding: 0px 5px;
+}
+.inspector-title-bar-object:hover {
+  background-color: #aaa;
 }
 .inspector-tabs {
   overflow: hidden;
