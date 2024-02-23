@@ -1,4 +1,4 @@
-;;;; clog-inspector.lisp
+;;;; Moldable inspector based on CLOG
 ;;
 ;;;; Copyright (c) 2024 Konrad Hinsen <konrad.hinsen@fastmail.net>
 
@@ -80,7 +80,7 @@
     bar))
 
 (defun create-inspector-tabs (pane views ids)
-  (let ((view-titles (mapcar #'views:title views))
+  (let ((view-titles (mapcar #'title views))
         (tabs (clog:create-div pane :class "inspector-tabs")))
     (loop for tab-text in view-titles
           for id in ids
@@ -100,17 +100,14 @@
   (let* ((body (clog:create-div pane :class "inspector-body")))
     (loop for view in views
           for id in ids
-          do (let ((view-element (clog:create-div body :html-id id :class "inspector-view")))
-               (setf (clog:hiddenp view-element) (not (equal id (first ids))))
-               ;; The 10 pixels account for the padding for inspector-view in the CSS.
-               ;; There doesn't see to be a way to retrieve this value via CLOG.
-               (setf (clog:height view-element) (- height 10))
-               (setf (clog:inner-html view-element) (views:html view))
-               (set-object-references view-element (views:references view))))))
+          do (create-view-element body view
+                                  id
+                                  (- height 10)
+                                  (not (equal id (first ids)))))))
 
 (defun create-inspector-pane (parent object)
-  (let* ((views (views:all-views object))
-         (sorted-views (sort (copy-list views) #'< :key #'views:priority))
+  (let* ((views (all-views object))
+         (sorted-views (sort (copy-list views) #'< :key #'priority))
          (ids (mapcar #'(lambda (x) (declare (ignore x)) (gensym "view"))
                       sorted-views))
          (pane (clog:create-div parent :class "inspector-pane"))
@@ -130,6 +127,12 @@
   justify-content: start;
   height: 99vh;
   overflow: auto;
+}
+.inspector-error {
+  color: red;
+}
+.dimmed {
+  color: #ccc;
 }
 .inspector-pane {
   flex-basis: 600px;
