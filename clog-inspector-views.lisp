@@ -11,7 +11,8 @@
 (defclass view ()
   ((title :accessor title :initarg :title)
    (priority :accessor priority :initarg :priority)
-   (create-fn :reader create-fn)))
+   (create-fn :reader create-fn :initarg :create-fn)
+   (object :accessor object :initarg :object)))
 
 (defmethod title ((view hv:html-view))
   (hv:title view))
@@ -39,23 +40,35 @@
 ;; Create a view element in the DOM
 ;;
 
-(defgeneric create-view-element (parent view html-id height hiddenp))
+(defgeneric create-view-element (parent view))
 
-(defmethod create-view-element (parent (view view) html-id height hiddenp)
-  (funcall (create-fn view) parent html-id height hiddenp))
+(defmethod create-view-element (parent (view view))
+  (funcall (create-fn view) parent view))
 
-(defmethod create-view-element (parent (view hv:html-view) html-id height hiddenp)
-  (let ((view-element (clog:create-div parent :html-id html-id :class "inspector-view")))
-    (setf (clog:hiddenp view-element) hiddenp)
-    ;; The 10 pixels account for the padding for inspector-view in the CSS.
-    ;; There doesn't see to be a way to retrieve this value via CLOG.
-    (setf (clog:height view-element) height)
-    (setf (clog:inner-html view-element) (hv:html view))
-    (set-object-references view-element (hv:references view))))
+(defmethod create-view-element (parent (view hv:html-view))
+  (setf (clog:inner-html parent) (hv:html view))
+  (set-object-references parent (hv:references view)))
 
 ;;
 ;; File contents view
 ;;
 
-;; (defgeneric contents (object)
-;;   (:method ((object t)) nil))
+(hv:defview content
+  :documentation "Show the content of a file")
+
+(defun file-content-view (parent view)
+  (let ((ace-element (clog-ace:create-clog-ace-element parent)))
+    (clog:set-geometry ace-element
+                       :width (clog:client-width parent)
+                       :height (clog:client-height parent))
+    (setf (clog-ace:text-value ace-element)
+          (alexandria:read-file-into-string (object view)))
+    (setf (clog-ace:read-only-p ace-element) t)))
+
+(defmethod content ((object pathname))
+  (when (pathname-name object)   ; test for file
+    (make-instance 'view
+                   :title "Content"
+                   :priority 1
+                   :create-fn #'file-content-view
+                   :object object)))

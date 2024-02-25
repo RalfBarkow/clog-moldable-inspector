@@ -8,7 +8,7 @@
   :license  "GPL"
   :version "0.0.1"
   :serial t
-  :depends-on (#:clog
+  :depends-on (#:clog #:clog-ace
                #:html-inspector-views
                #:arrows
                #:str)

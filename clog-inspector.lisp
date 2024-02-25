@@ -100,10 +100,15 @@
   (let* ((body (clog:create-div pane :class "inspector-body")))
     (loop for view in views
           for id in ids
-          do (create-view-element body view
-                                  id
-                                  (- height 10)
-                                  (not (equal id (first ids)))))))
+          do (let ((view-element (clog:create-div body
+                                                  :html-id id
+                                                  :class "inspector-view")))
+               (setf (clog:hiddenp view-element) (not (equal id (first ids))))
+               ;; The 10 pixels account for the padding for
+               ;; inspector-view in the CSS. There doesn't seem
+               ;; to be a way to retrieve this value via CLOG.
+               (setf (clog:height view-element) (- height 10))
+               (create-view-element view-element view)))))
 
 (defun create-inspector-pane (parent object)
   (let* ((views (all-views object))
