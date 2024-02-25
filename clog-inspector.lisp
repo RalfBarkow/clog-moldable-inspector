@@ -69,7 +69,7 @@
                                     :class "inspector-close-button"
                                     :content "×")))
     (multiple-value-bind (html references)
-        (views:title-bar object)
+        (hv:title-bar object)
       (setf (clog:inner-html title) html)
       (set-object-references title references))
     (setf (clog:width title) (- (clog:width bar) (clog:offset-width close)))
