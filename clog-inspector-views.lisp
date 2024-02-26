@@ -55,13 +55,22 @@
 (hv:defview content
   :documentation "Show the content of a file")
 
+(defvar *ace-modes*
+  '(("lisp" . "lisp")
+    ("asd" . "lisp")
+    ("md" . "markdown")))
+
 (defun file-content-view (parent object)
   (let ((ace-element (clog-ace:create-clog-ace-element parent)))
     (clog:set-geometry ace-element
-                       :width (clog:client-width parent)
-                       :height (clog:client-height parent))
+                       :width (- (clog:client-width parent) 5)
+                       :height (- (clog:client-height parent) 5))
+    (clog-ace:resize ace-element)
     (setf (clog-ace:text-value ace-element)
           (alexandria:read-file-into-string object))
+    (let ((mode (-> object pathname-type str:downcase (assoc *ace-modes* :test #'equalp) cdr)))
+      (when mode
+        (setf (clog-ace:mode ace-element) (str:concat "ace/mode/" mode))))
     (setf (clog-ace:read-only-p ace-element) t)))
 
 (defmethod content ((object pathname))
