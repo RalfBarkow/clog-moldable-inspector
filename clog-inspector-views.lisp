@@ -11,8 +11,7 @@
 (defclass view ()
   ((title :accessor title :initarg :title)
    (priority :accessor priority :initarg :priority)
-   (create-fn :reader create-fn :initarg :create-fn)
-   (object :accessor object :initarg :object)))
+   (create-fn :reader create-fn :initarg :create-fn)))
 
 (defmethod title ((view hv:html-view))
   (hv:title view))
@@ -43,7 +42,7 @@
 (defgeneric create-view-element (parent view))
 
 (defmethod create-view-element (parent (view view))
-  (funcall (create-fn view) parent view))
+  (funcall (create-fn view) parent))
 
 (defmethod create-view-element (parent (view hv:html-view))
   (setf (clog:inner-html parent) (hv:html view))
@@ -56,13 +55,13 @@
 (hv:defview content
   :documentation "Show the content of a file")
 
-(defun file-content-view (parent view)
+(defun file-content-view (parent object)
   (let ((ace-element (clog-ace:create-clog-ace-element parent)))
     (clog:set-geometry ace-element
                        :width (clog:client-width parent)
                        :height (clog:client-height parent))
     (setf (clog-ace:text-value ace-element)
-          (alexandria:read-file-into-string (object view)))
+          (alexandria:read-file-into-string object))
     (setf (clog-ace:read-only-p ace-element) t)))
 
 (defmethod content ((object pathname))
@@ -70,5 +69,5 @@
     (make-instance 'view
                    :title "Content"
                    :priority 1
-                   :create-fn #'file-content-view
-                   :object object)))
+                   :create-fn #'(lambda (parent)
+                                  (file-content-view parent object)))))
