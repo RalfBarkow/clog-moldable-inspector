@@ -49,18 +49,10 @@
   (set-object-references parent (hv:references view)))
 
 ;;
-;; File contents view
+;; File content view for text files
 ;;
 
-(hv:defview content
-  :documentation "Show the content of a file")
-
-(defvar *ace-modes*
-  '(("lisp" . "lisp")
-    ("asd" . "lisp")
-    ("md" . "markdown")))
-
-(defun file-content-view (parent object)
+(defun ace-view (parent object ace-mode)
   (let ((ace-element (clog-ace:create-clog-ace-element parent)))
     (clog:set-geometry ace-element
                        :width (- (clog:client-width parent) 5)
@@ -68,15 +60,22 @@
     (clog-ace:resize ace-element)
     (setf (clog-ace:text-value ace-element)
           (alexandria:read-file-into-string object))
-    (let ((mode (-> object pathname-type str:downcase (assoc *ace-modes* :test #'equalp) cdr)))
-      (when mode
-        (setf (clog-ace:mode ace-element) (str:concat "ace/mode/" mode))))
+    (setf (clog-ace:mode ace-element) (str:concat "ace/mode/" ace-mode))
     (setf (clog-ace:read-only-p ace-element) t)))
 
-(defmethod content ((object pathname))
-  (when (pathname-name object)   ; test for file
-    (make-instance 'view
-                   :title "Content"
-                   :priority 1
-                   :create-fn #'(lambda (parent)
-                                  (file-content-view parent object)))))
+(defmethod text-view (pathname ace-mode)
+  (make-instance 'view
+                 :title "Text"
+                 :priority 1
+                 :create-fn #'(lambda (parent)
+                                (ace-view parent pathname ace-mode))))
+
+(defmethod hvs:file-content ((type (eql :lisp)) pathname)
+  (text-view pathname "lisp"))
+
+(defmethod hvs:file-content ((type (eql :asd)) pathname)
+  (text-view pathname "lisp"))
+
+(defmethod hvs:file-content ((type (eql :md)) pathname)
+  (text-view pathname "markdown"))
+

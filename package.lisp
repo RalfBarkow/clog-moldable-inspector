@@ -4,7 +4,7 @@
 
 (defpackage :clog-inspector
   (:use :cl)
-  (:local-nicknames (:hv :html-inspector-views))
+  (:local-nicknames (:hv :html-inspector-views) (:hvs :html-inspector-views/standard))
   (:import-from :arrows
    :-> :-<> :->> :-<>> :some-> :some->>)
   (:export :clog-inspect))
