@@ -27,6 +27,12 @@ Then click on a filename:
 
 <img src="screenshot-2.png" height="600" />
 
+Finally, you can do
+```
+(clog-inspector:clog-inspect)
+```
+without any argument to inspect the current state of your Common Lisp image, for browsing systems and packages.
+
 ## License
 
 GPL 3.0
