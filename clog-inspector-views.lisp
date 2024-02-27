@@ -5,35 +5,11 @@
 (in-package :clog-inspector)
 
 ;;
-;; View class
+;; CLOG view class
 ;;
 
-(defclass view ()
-  ((title :accessor title :initarg :title)
-   (priority :accessor priority :initarg :priority)
-   (create-fn :reader create-fn :initarg :create-fn)))
-
-(defmethod title ((view hv:html-view))
-  (hv:title view))
-
-(defmethod priority ((view hv:html-view))
-  (hv:priority view))
-
-;;
-;; List of view functions
-;;
-
-(defvar *view-functions* '())
-
-;;
-;; Retrieve all views for an object
-;;
-
-(defun all-views (object)
-  (concatenate 'list
-   (remove-if-not (lambda (x) x)
-                  (mapcar (lambda (f) (funcall f object)) *view-functions*))
-   (hv:all-views object)))
+(defclass clog-view (hv:view)
+  ((create-fn :reader create-fn :initarg :create-fn)))
 
 ;;
 ;; Create a view element in the DOM
@@ -41,7 +17,7 @@
 
 (defgeneric create-view-element (parent view))
 
-(defmethod create-view-element (parent (view view))
+(defmethod create-view-element (parent (view clog-view))
   (funcall (create-fn view) parent))
 
 (defmethod create-view-element (parent (view hv:html-view))
@@ -64,7 +40,7 @@
     (setf (clog-ace:read-only-p ace-element) t)))
 
 (defmethod text-view (pathname ace-mode)
-  (make-instance 'view
+  (make-instance 'clog-view
                  :title "Text"
                  :priority 1
                  :create-fn #'(lambda (parent)

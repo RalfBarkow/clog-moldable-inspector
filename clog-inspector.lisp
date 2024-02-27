@@ -80,7 +80,7 @@
     bar))
 
 (defun create-inspector-tabs (pane views ids)
-  (let ((view-titles (mapcar #'title views))
+  (let ((view-titles (mapcar #'hv:title views))
         (tabs (clog:create-div pane :class "inspector-tabs")))
     (loop for tab-text in view-titles
           for id in ids
@@ -111,8 +111,8 @@
                (create-view-element view-element view)))))
 
 (defun create-inspector-pane (parent object)
-  (let* ((views (all-views object))
-         (sorted-views (sort (copy-list views) #'< :key #'priority))
+  (let* ((views (hv:all-views object))
+         (sorted-views (sort (copy-list views) #'< :key #'hv:priority))
          (ids (mapcar #'(lambda (x) (declare (ignore x)) (gensym "view"))
                       sorted-views))
          (pane (clog:create-div parent :class "inspector-pane"))
