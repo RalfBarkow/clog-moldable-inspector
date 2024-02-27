@@ -238,7 +238,7 @@
   (let ((inspector (clog:create-div body :class "inspector")))
     (create-inspector-pane inspector *object*)))
 
-(defun clog-inspect (object)
+(defun clog-inspect ( &optional (object hvs:*image*))
   (setf *object* object)
   (clog:open-browser
    :url (format nil "http://127.0.0.1:~A/inspector" clog:*clog-port*)))
