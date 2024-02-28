@@ -216,6 +216,11 @@
 .view-button:hover {
   background-color: #ddd;
 }
+.inspector-text {
+  text-wrap: wrap;
+  word-wrap: normal;
+  white-space: pre;
+}
 ")
 
 ;;
@@ -242,6 +247,16 @@
   (setf *object* object)
   (clog:open-browser
    :url (format nil "http://127.0.0.1:~A/inspector" clog:*clog-port*)))
+
+;; Shorthands for convenience
+
+(defun clog-inspect-package (&optional string-or-symbol)
+  (if string-or-symbol
+      (clog-inspect (find-package string-or-symbol))
+      (clog-inspect *package*)))
+
+(defun clog-inspect-system (string-or-symbol)
+  (clog-inspect (asdf:find-system string-or-symbol)))
 
 ;;
 ;; Initialization

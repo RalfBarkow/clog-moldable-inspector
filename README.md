@@ -27,11 +27,16 @@ Then click on a filename:
 
 <img src="screenshot-2.png" height="600" />
 
-Finally, you can do
+Finally, a few conviences. You can do
 ```
 (clog-inspector:clog-inspect)
 ```
-without any argument to inspect the current state of your Common Lisp image, for browsing systems and packages.
+without any argument to inspect the current state of your Common Lisp image, for browsing systems and packages. For browsing systems and packages, there are convenient shorthands:
+```
+(clog-inspector:clog-inspect-system :clog)
+(clog-inspector:clog-inspect-package :cl)
+```
+`clog-inspect-package` with no argument inspects `*package*`.
 
 ## License
 

@@ -7,4 +7,6 @@
   (:local-nicknames (:hv :html-inspector-views) (:hvs :html-inspector-views/standard))
   (:import-from :arrows
    :-> :-<> :->> :-<>> :some-> :some->>)
-  (:export :clog-inspect))
+  (:export :clog-inspect
+           :clog-inspect-package
+           :clog-inspect-system))
