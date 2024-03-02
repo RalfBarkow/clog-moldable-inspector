@@ -221,6 +221,9 @@
   word-wrap: normal;
   white-space: pre;
 }
+.inspector-tree li {
+  display: block;
+}
 ")
 
 ;;
