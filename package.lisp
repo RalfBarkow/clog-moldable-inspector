@@ -9,4 +9,5 @@
    :-> :-<> :->> :-<>> :some-> :some->>)
   (:export :clog-inspect
            :clog-inspect-package
-           :clog-inspect-system))
+           :clog-inspect-system
+           :clog-inspect-class))

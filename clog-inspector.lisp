@@ -261,6 +261,9 @@
 (defun clog-inspect-system (string-or-symbol)
   (clog-inspect (asdf:find-system string-or-symbol)))
 
+(defun clog-inspect-class (string-or-symbol)
+  (clog-inspect (find-class string-or-symbol)))
+
 ;;
 ;; Initialization
 ;;

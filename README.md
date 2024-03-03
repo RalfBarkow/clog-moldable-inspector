@@ -35,6 +35,7 @@ without any argument to inspect the current state of your Common Lisp image, for
 ```
 (clog-inspector:clog-inspect-system :clog)
 (clog-inspector:clog-inspect-package :cl)
+(clog-inspector:clog-inspect-class 'clog:clog-element)
 ```
 `clog-inspect-package` with no argument inspects `*package*`.
 
