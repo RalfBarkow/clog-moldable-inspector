@@ -136,8 +136,9 @@
 .inspector-error {
   color: red;
 }
-.dimmed {
-  color: #ccc;
+.inspector-index {
+  color: #aaa;
+  padding: 5px 0px;
 }
 .inspector-pane {
   flex-basis: 600px;
@@ -207,13 +208,13 @@
   overflow: auto;
   white-space: nowrap;
 }
-.view-button {
+.inspector-clickable {
   background-color: inherit;
   border: none;
   outline: none;
   cursor: pointer;
 }
-.view-button:hover {
+.inspector-clickable:hover {
   background-color: #ddd;
 }
 .inspector-text {
