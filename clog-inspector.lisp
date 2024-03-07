@@ -5,16 +5,6 @@
 (in-package :clog-inspector)
 
 ;;
-;; A length-limited print representation of an object,
-;; shown as a headline on top of an inspector.
-;;
-
-(defun print-string-with-class-prefix (object max-length)
-  (->> (write-to-string object :escape t :length max-length)
-       (str:concat (str:downcase (class-name (class-of object))) " ")
-       (str:shorten max-length)))
-
-;;
 ;; Define the mouse click actions for the object references
 ;; embedded in a DOM element.
 ;;
@@ -43,12 +33,12 @@
 
 (defun children (element)
   (loop for child = (clog:first-child element) then (clog:next-sibling child)
-        until (equal (clog:html-id child) "undefined")
+        until (string= (clog:html-id child) "undefined")
         collect child))
 
 (defun following-siblings (element)
   (loop for sibling = (clog:next-sibling element) then (clog:next-sibling sibling)
-        until (equal (clog:html-id sibling) "undefined")
+        until (string= (clog:html-id sibling) "undefined")
         collect sibling))
 
 (defun activate-tab (tabs active-id)
