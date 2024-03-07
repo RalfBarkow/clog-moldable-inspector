@@ -47,10 +47,13 @@
         (clog:add-class child "active")
         (clog:remove-class child "active"))))
 
-(defun activate-view (pane ids active-id)
+(defun activate-view (pane ids active-id active-view)
+  (let ((view-element (clog:attach-as-child pane active-id)))
+    (unless (children view-element)
+      (create-view-element view-element active-view)))
   (dolist (id ids)
-    (setf (clog:hiddenp (clog:attach-as-child pane id)) t))
-  (setf (clog:hiddenp (clog:attach-as-child pane active-id)) nil))
+    (setf (clog:hiddenp (clog:attach-as-child pane id))
+          (not (string= id active-id)))))
 
 (defun create-title-bar (pane object)
   (let* ((bar (clog:create-div pane :class "inspector-title-bar"))
@@ -74,22 +77,23 @@
         (tabs (clog:create-div pane :class "inspector-tabs")))
     (loop for tab-text in view-titles
           for id in ids
-          do (let ((id-in-closure id)
-                   (tab (clog:create-button tabs
+          for view in views
+          do (let* ((id-in-closure id)
+                    (view-in-closure view)
+                    (tab-id (symbol-name (gensym "tab")))
+                    (tab (clog:create-button tabs
                                             :content tab-text
-                                            :html-id (gensym "tab"))))
+                                            :html-id tab-id)))
                (clog:set-on-click tab #'(lambda (obj)
                                           (declare (ignore obj))
-                                          (activate-tab tabs (clog:html-id tab))
-                                          (activate-view pane ids id-in-closure)))))
-    (activate-tab tabs (clog:html-id (first (children tabs))))
-    (activate-view pane ids (first ids))
+                                          (activate-tab tabs tab-id)
+                                          (activate-view pane ids id-in-closure
+                                                         view-in-closure)))))
     tabs))
 
 (defun create-inspector-body (pane height views ids)
   (let* ((body (clog:create-div pane :class "inspector-body")))
-    (loop for view in views
-          for id in ids
+    (loop for id in ids
           do (let ((view-element (clog:create-div body
                                                   :html-id id
                                                   :class "inspector-view")))
@@ -97,21 +101,21 @@
                ;; The 10 pixels account for the padding for
                ;; inspector-view in the CSS. There doesn't seem
                ;; to be a way to retrieve this value via CLOG.
-               (setf (clog:height view-element) (- height 10))
-               (create-view-element view-element view)))))
+               (setf (clog:height view-element) (- height 10))))))
 
 (defun create-inspector-pane (parent object)
   (let* ((views (hv:all-views object))
-         (sorted-views (sort (copy-list views) #'< :key #'hv:priority))
          (ids (mapcar #'(lambda (x) (declare (ignore x)) (gensym "view"))
-                      sorted-views))
+                      views))
          (pane (clog:create-div parent :class "inspector-pane"))
          (title-bar (create-title-bar pane object))
-         (tab-bar (create-inspector-tabs pane sorted-views ids))
+         (tab-bar (create-inspector-tabs pane views ids))
          (height (- (clog:height pane)
                     (clog:offset-height title-bar)
                     (clog:offset-height tab-bar))))
-    (create-inspector-body pane height sorted-views ids)
+    (create-inspector-body pane height views ids)
+    (activate-tab tab-bar (clog:html-id (first (children tab-bar))))
+    (activate-view pane ids (first ids) (first views))
     (setf (clog:scroll-left parent)
           (- (clog:scroll-width parent) (clog:client-width parent)))))
 
