@@ -47,12 +47,12 @@
         (clog:remove-class child "active"))))
 
 (defun activate-view (pane ids active-id active-view)
-  (let ((view-element (clog:attach-as-child pane active-id)))
-    (unless (children view-element)
-      (create-view-element view-element active-view)))
   (dolist (id ids)
     (setf (clog:hiddenp (clog:attach-as-child pane id))
-          (not (string= id active-id)))))
+          (not (string= id active-id))))
+  (let ((view-element (clog:attach-as-child pane active-id)))
+    (unless (children view-element)
+      (create-view-element view-element active-view))))
 
 (defun create-title-bar (pane object)
   (let* ((bar (clog:create-div pane :class "inspector-title-bar"))
