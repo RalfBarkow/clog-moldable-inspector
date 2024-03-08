@@ -10,21 +10,20 @@
 ;;
 
 (defun set-object-references (element references)
-  (dolist (ref references)
-    (let* ((target (cdr ref))
-           (current-pane (-> element
-                             clog:parent-element
-                             clog:parent-element))
-           (parent-of-current-pane (-> current-pane
-                                       clog:parent-element))
-           (ref-element (clog:attach-as-child element (car ref))))
-      (clog:set-on-mouse-click ref-element
-                               #'(lambda (obj event)
-                                   (declare (ignore obj))
-                                   (unless (getf event :shift-key)
-                                     (dolist (pane (following-siblings current-pane))
-                                       (clog:destroy pane)))
-                                   (create-inspector-pane parent-of-current-pane target))))))
+  (let* ((current-pane (-> element
+                           clog:parent-element
+                           clog:parent-element))
+         (parent-of-current-pane (-> current-pane clog:parent-element)))
+    (dolist (ref references)
+      (let ((target (cdr ref))
+            (ref-element (clog:attach-as-child element (car ref))))
+        (clog:set-on-mouse-click ref-element
+                                 #'(lambda (obj event)
+                                     (declare (ignore obj))
+                                     (unless (getf event :shift-key)
+                                       (dolist (pane (following-siblings current-pane))
+                                         (clog:destroy pane)))
+                                     (create-inspector-pane parent-of-current-pane target)))))))
 
 
 ;;
