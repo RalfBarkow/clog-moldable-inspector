@@ -66,7 +66,7 @@
 ;;
 
 ;; Redefine the method from html-inspector-views
-(defmethod hvs:source ((object function))
+(hv:defview hvs:source (object function)
   (multiple-value-bind (pathname offset)
       (hvs::source-code-location object)
     (when (and pathname offset)
