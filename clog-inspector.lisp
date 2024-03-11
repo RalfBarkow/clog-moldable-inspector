@@ -199,7 +199,6 @@
 }
 .inspector-view {
   overflow: auto;
-  white-space: nowrap;
 }
 .inspector-clickable {
   background-color: inherit;
@@ -210,13 +209,16 @@
 .inspector-clickable:hover {
   background-color: #ddd;
 }
+.inspector-table {
+  white-space: nowrap;
+}
+.inspector-tree li {
+  display: block;
+}
 .inspector-text {
   text-wrap: wrap;
   word-wrap: normal;
   white-space: pre;
-}
-.inspector-tree li {
-  display: block;
 }
 ")
 
