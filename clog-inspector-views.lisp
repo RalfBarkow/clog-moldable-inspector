@@ -47,6 +47,7 @@
                        :width (- (clog:client-width parent) 5)
                        :height (- (clog:client-height parent) 5))
     (clog-ace:resize ace-element)
+    (setf (clog-ace:font-size ace-element) 14)
     (setf (clog-ace:text-value ace-element)
           (alexandria:read-file-into-string pathname))
     (setf (clog-ace:mode ace-element) (str:concat "ace/mode/" ace-mode))
@@ -82,6 +83,7 @@
                        :width (- (clog:client-width parent) 5)
                        :height (- (clog:client-height parent) 5))
     (clog-ace:resize ace-element)
+    (setf (clog-ace:font-size ace-element) 14)
     (setf (clog-ace:text-value ace-element)
           (alexandria:read-file-into-string pathname))
     (setf (clog-ace:mode ace-element) "ace/mode/lisp")
@@ -118,12 +120,12 @@
          (ace (clog-ace:create-clog-ace-element view))
          (eval-button (clog:create-button view :content "Eval")))
     (setf (clog-ace:mode ace) "ace/mode/lisp")
+    (setf (clog-ace:font-size ace) 14)
     (clog-ace:focus ace)
     (clog:set-on-mouse-click
      eval-button
      #'(lambda (obj event)
          (declare (ignore obj))
-
          (let* ((current-pane (-> parent
                                   clog:parent-element
                                   clog:parent-element))
