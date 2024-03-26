@@ -220,6 +220,10 @@
   word-wrap: normal;
   white-space: pre;
 }
+.inspector-playground button {
+  padding: 5px;
+  margin: 10px 0px;
+}
 ")
 
 ;;

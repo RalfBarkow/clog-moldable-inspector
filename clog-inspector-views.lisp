@@ -101,3 +101,44 @@
     (when input
       (+ 2 (loop for i from 1 to character-offset
                  count (eql #\Newline (read-char input nil nil)))))))
+
+;;
+;; Playground view
+;;
+
+(hv:defview playground (object t)
+  (make-instance 'clog-view
+                 :title "Playground"
+                 :priority 100
+                 :create-fn #'(lambda (parent)
+                                (playground-view parent object))))
+
+(defun playground-view (parent object)
+  (let* ((view (clog:create-div parent :class "inspector-playground"))
+         (ace (clog-ace:create-clog-ace-element view))
+         (eval-button (clog:create-button view :content "Eval")))
+    (setf (clog-ace:mode ace) "ace/mode/lisp")
+    (clog-ace:focus ace)
+    (clog:set-on-mouse-click
+     eval-button
+     #'(lambda (obj event)
+         (declare (ignore obj))
+
+         (let* ((current-pane (-> parent
+                                  clog:parent-element
+                                  clog:parent-element))
+                (parent-of-current-pane (-> current-pane clog:parent-element)))
+           (unless (getf event :shift-key)
+             (dolist (pane (following-siblings current-pane))
+               (clog:destroy pane)))
+           (create-inspector-pane parent-of-current-pane 
+                                  (-> (clog-ace:text-value ace)
+                                      (eval-in-context object))))))))
+
+;; Suppress the view for GUI classes
+(defmethod playground ((object hv:gui-class))
+  nil)
+
+(defun eval-in-context (string object)
+  (with-input-from-string (input string)
+    (eval (read input))))
