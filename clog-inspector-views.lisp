@@ -139,6 +139,18 @@
 (defmethod playground ((object hv:gui-class))
   nil)
 
+;;
+;; Eval a string in the context of an object
+;;
+(defvar *current-object*)
+
 (defun eval-in-context (string object)
-  (with-input-from-string (input string)
-    (eval (read input))))
+  (let* ((names (hvs:slot-names object))
+         (local-names (mapcar #'(lambda (symbol)
+                                  (list (-> symbol symbol-name intern) symbol))
+                              names))
+         (*current-object* object))
+    (-> (list 'with-slots local-names '*current-object*
+              (with-input-from-string (input string)
+                (read input)))
+        eval)))
