@@ -15,4 +15,5 @@
                #:str)
   :components ((:file "package")
                (:file "clog-inspector")
-               (:file "clog-inspector-views")))
+               (:file "clog-inspector-views")
+               (:file "playground")))
