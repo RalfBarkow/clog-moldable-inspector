@@ -57,19 +57,21 @@
          (names (hvs:slot-names object))
          (local-names (mapcar #'(lambda (symbol)
                                   (list (-> symbol symbol-name intern) symbol))
-                              names))
-         (* object))
-    (eval (list 'with-slots local-names '*
-                (with-input-from-string (input string)
-                  (read input))))))
+                              names)))
+    (eval `(let ((,(find-symbol "*" *package*) ,object))
+             (with-slots ,local-names ,object
+               ,(with-input-from-string (input string)
+                  (read input)))))))
 
-(defun package-name-for-class (object)
-  (-> object class-of class-name symbol-package package-name))
+(defun package-for-class (object)
+  (-> object class-of class-name symbol-package))
 
 (defun playground-package (object)
-  (let* ((base-package-name (-> object package-name-for-class))
+  (let* ((base-package (-> object package-for-class))
+         (base-package-name (-> base-package package-name))
          (playground-package-name (str:concat base-package-name "/PLAYGROUND")))
     (if-let (playground-package (find-package playground-package-name))
       playground-package
       (make-package playground-package-name
-                    :use (list base-package-name "COMMON-LISP")))))
+                                   :use (cons base-package-name
+                                              (package-use-list base-package))))))
