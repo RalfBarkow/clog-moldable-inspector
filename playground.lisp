@@ -52,15 +52,24 @@
 ;;
 ;; Eval a string in the context of an object
 ;;
-(defvar *current-object*)
-
 (defun eval-in-context (string object)
-  (let* ((names (hvs:slot-names object))
+  (let* ((*package* (playground-package object))
+         (names (hvs:slot-names object))
          (local-names (mapcar #'(lambda (symbol)
                                   (list (-> symbol symbol-name intern) symbol))
                               names))
-         (*current-object* object))
-    (-> (list 'with-slots local-names '*current-object*
-              (with-input-from-string (input string)
-                (read input)))
-        eval)))
+         (* object))
+    (eval (list 'with-slots local-names '*
+                (with-input-from-string (input string)
+                  (read input))))))
+
+(defun package-name-for-class (object)
+  (-> object class-of class-name symbol-package package-name))
+
+(defun playground-package (object)
+  (let* ((base-package-name (-> object package-name-for-class))
+         (playground-package-name (str:concat base-package-name "/PLAYGROUND")))
+    (if-let (playground-package (find-package playground-package-name))
+      playground-package
+      (make-package playground-package-name
+                    :use (list base-package-name "COMMON-LISP")))))
