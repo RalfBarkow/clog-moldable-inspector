@@ -1,4 +1,4 @@
-# clog-inspector
+# clog-moldable-inspector
 
 A [moldable](https://moldabledevelopment.com/) Common Lisp object inspector based on [CLOG](https://github.com/rabbibotton/clog). The inspector is thus shown in a Web browser.
 
@@ -8,8 +8,8 @@ Requires [html-inspector-views](https://codeberg.org/khinsen/html-inspector-view
 
 Usage:
 ```
-(asdf:load-system :clog-inspector)
-(clog-inspector:clog-inspect *package*)
+(asdf:load-system :clog-moldable-inspector)
+(clog-moldable-inspector:clog-inspect *package*)
 ```
 
 You can replace `*package*` by any Lisp object (that's the point of an inspector), but inspecting `*package*` is a good starting point for exploring the inspector. Here is what you see (for [SBCL](http://sbcl.org/)):
@@ -18,8 +18,8 @@ You can replace `*package*` by any Lisp object (that's the point of an inspector
 
 As a second exploration, inspect a pathname corresponding to a directory on your computer:
 ```
-(clog-inspector:clog-inspect
-   (merge-pathnames #p"common-lisp/clog-inspector/"
+(clog-moldable-inspector:clog-inspect
+   (merge-pathnames #p"common-lisp/clog-moldable-inspector/"
                     (user-homedir-pathname)))
 ```
 
@@ -29,13 +29,13 @@ Then click on a filename:
 
 Finally, a few conviences. You can do
 ```
-(clog-inspector:clog-inspect)
+(clog-moldable-inspector:clog-inspect)
 ```
 without any argument to inspect the current state of your Common Lisp image, for browsing systems and packages. For browsing systems and packages, there are convenient shorthands:
 ```
-(clog-inspector:clog-inspect-system :clog)
-(clog-inspector:clog-inspect-package :cl)
-(clog-inspector:clog-inspect-class 'clog:clog-element)
+(clog-moldable-inspector:clog-inspect-system :clog)
+(clog-moldable-inspector:clog-inspect-package :cl)
+(clog-moldable-inspector:clog-inspect-class 'clog:clog-element)
 ```
 `clog-inspect-package` with no argument inspects `*package*`.
 

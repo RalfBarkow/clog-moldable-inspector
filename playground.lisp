@@ -2,7 +2,7 @@
 ;;
 ;;;; Copyright (c) 2024 Konrad Hinsen <konrad.hinsen@fastmail.net>
 
-(in-package :clog-inspector)
+(in-package :clog-moldable-inspector)
 
 ;;
 ;; Playground view

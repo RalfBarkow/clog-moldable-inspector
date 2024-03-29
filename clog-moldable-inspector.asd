@@ -2,7 +2,7 @@
 ;;
 ;;;; Copyright (c) 2024 Konrad Hinsen <konrad.hinsen@fastmail.net>
 
-(asdf:defsystem #:clog-inspector
+(asdf:defsystem #:clog-moldable-inspector
   :description "A moldable object inspector based on CLOG"
   :author "Konrad Hinsen <konrad.hinsen@fastmail.net>"
   :license  "GPL"
@@ -14,6 +14,6 @@
                #:arrows
                #:str)
   :components ((:file "package")
-               (:file "clog-inspector")
-               (:file "clog-inspector-views")
+               (:file "inspector")
+               (:file "views")
                (:file "playground")))

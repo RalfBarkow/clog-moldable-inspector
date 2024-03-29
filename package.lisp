@@ -2,7 +2,7 @@
 ;;
 ;;;; Copyright (c) 2024 Konrad Hinsen <konrad.hinsen@fastmail.net>
 
-(defpackage :clog-inspector
+(defpackage :clog-moldable-inspector
   (:use :cl)
   (:local-nicknames (:hv :html-inspector-views) (:hvs :html-inspector-views/standard))
   (:import-from :arrows
