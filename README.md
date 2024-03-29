@@ -9,14 +9,12 @@ Requires [html-inspector-views](https://codeberg.org/khinsen/html-inspector-view
 Usage:
 ```
 (asdf:load-system :clog-moldable-inspector)
-(clog-moldable-inspector:clog-inspect *package*)
+(clog-moldable-inspector:clog-inspect 42)
 ```
 
-You can replace `*package*` by any Lisp object (that's the point of an inspector), but inspecting `*package*` is a good starting point for exploring the inspector. Here is what you see (for [SBCL](http://sbcl.org/)):
+You can replace `42` by any Lisp object of course. That's the point of an inspector.
 
-<img src="screenshot-1.png" height="600" />
-
-As a second exploration, inspect a pathname corresponding to a directory on your computer:
+A good first exploration is inspecting a pathname corresponding to a directory on your computer:
 ```
 (clog-moldable-inspector:clog-inspect
    (merge-pathnames #p"common-lisp/clog-moldable-inspector/"
@@ -27,11 +25,17 @@ Then click on a filename:
 
 <img src="screenshot-2.png" height="600" />
 
+The inspector acts a bit like a file manager, showing directories and file contents. It does this via specific *views* that are defined on objects of class `pathname`. You can add such views yourself, for your own objects or for any other objects you care about. The basic idea of moldable development is to create context-specific views for your objects as early as possible in the development cycle.
+
+The following screenshot shows where you can click to continue the inspection of an object:
+
+<img src="screenshot-1.png" height="600" />
+
 Finally, a few conviences. You can do
 ```
 (clog-moldable-inspector:clog-inspect)
 ```
-without any argument to inspect the current state of your Common Lisp image, for browsing systems and packages. For browsing systems and packages, there are convenient shorthands:
+without any argument to inspect the current state of your Common Lisp image, for browsing systems and packages. For browsing systems and packages, there are a few convenient shorthands:
 ```
 (clog-moldable-inspector:clog-inspect-system :clog)
 (clog-moldable-inspector:clog-inspect-package :cl)
