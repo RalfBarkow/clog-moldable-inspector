@@ -37,12 +37,16 @@
          (let* ((current-pane (-> parent
                                   clog:parent-element
                                   clog:parent-element))
-                (parent-of-current-pane (-> current-pane clog:parent-element)))
+                (parent-of-current-pane (-> current-pane clog:parent-element))
+                (selection (clog-ace:selected-text ace))
+                (text (if (zerop (length selection))
+                          (clog-ace:text-value ace)
+                          selection)))
            (unless (getf event :shift-key)
              (dolist (pane (following-siblings current-pane))
                (clog:destroy pane)))
            (create-inspector-pane parent-of-current-pane 
-                                  (-> (clog-ace:text-value ace)
+                                  (-> text
                                       (eval-in-context object))))))))
 
 ;; Suppress the view for GUI classes
