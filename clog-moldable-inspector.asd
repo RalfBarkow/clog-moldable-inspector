@@ -9,8 +9,11 @@
   :version "0.0.1"
   :serial t
   :depends-on (#:clog #:clog-ace
+               #:cl-base32
+               #:flexi-streams
                #:html-inspector-views
                #:html-inspector-views/standard
+               #:alexandria
                #:arrows
                #:str)
   :components ((:file "package")

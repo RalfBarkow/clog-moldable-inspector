@@ -28,6 +28,8 @@
                      (format nil "~A.setOption('maxLines', Infinity)"
                              (clog-ace::js-ace ace)))
     (clog:set-geometry ace :width (- (clog:client-width parent) 5))
+    (setf (clog-ace:text-value ace)
+          (-> object playground-package playground-code))
     (clog-ace:resize ace)
     (clog-ace:focus ace)
     (clog:set-on-mouse-click
@@ -47,7 +49,13 @@
                (clog:destroy pane)))
            (create-inspector-pane parent-of-current-pane 
                                   (-> text
-                                      (eval-in-context object))))))))
+                                      (eval-in-context object))))))
+    (clog:set-on-change
+     ace
+     #'(lambda (obj)
+         (declare (ignore obj))
+         (playground-save-code (playground-package object)
+                               (clog-ace:text-value ace))))))
 
 ;; Suppress the view for GUI classes
 (defmethod playground ((object hv:gui-class))
@@ -56,6 +64,7 @@
 ;;
 ;; Eval a string in the context of an object
 ;;
+
 (defun eval-in-context (string object)
   (let* ((*package* (playground-package object))
          (names (hvs:slot-names object))
@@ -79,3 +88,34 @@
       (make-package playground-package-name
                                    :use (cons base-package-name
                                               (package-use-list base-package))))))
+
+;;
+;; Persistent storage of playground contents
+;;
+
+(defun playground-cache-directory ()
+  (-> (merge-pathnames #P".cache/clog-malleable-inspector/"
+                       (user-homedir-pathname))
+      ensure-directories-exist))
+
+(defun playground-cache-pathname (package)
+  (-<> package
+       package-name
+       (flexi-streams:string-to-octets :external-format :utf-8)
+       cl-base32:bytes-to-base32
+       (str:concat <> ".lisp")
+       (merge-pathnames (playground-cache-directory))))
+
+(defun playground-code (package)
+  (let ((pathname (playground-cache-pathname package)))
+    (if (probe-file pathname)
+        (uiop:read-file-string pathname)
+        "")))
+
+(defun playground-save-code (package string)
+  (let ((pathname (playground-cache-pathname package)))
+    (if (zerop (length string))
+        (when (probe-file pathname)
+            (delete-file pathname))
+        (alexandria:write-string-into-file string pathname
+                                           :if-exists :supersede))))
