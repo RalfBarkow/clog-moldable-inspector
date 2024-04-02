@@ -21,6 +21,8 @@
          (eval-button (clog:create-button view :content "Eval")))
     (setf (clog-ace:mode ace) "ace/mode/lisp")
     (setf (clog-ace:font-size ace) 14)
+    (clog-ace:set-option ace "minLines" "1")
+    (clog-ace:set-option ace "maxLines" "Infinity")
     (clog:js-execute ace
                      (format nil "~A.setOption('minLines', 1)"
                              (clog-ace::js-ace ace)))
