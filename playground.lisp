@@ -71,7 +71,7 @@
          (local-names (mapcar #'(lambda (symbol)
                                   (list (-> symbol symbol-name intern) symbol))
                               names)))
-    (eval `(let ((,(find-symbol "*" *package*) ,object))
+    (eval `(let ((,(intern "*" *package*) ,object))
              (with-slots ,local-names ,object
                ,(with-input-from-string (input string)
                   (read input)))))))
@@ -86,8 +86,9 @@
     (if-let (playground-package (find-package playground-package-name))
       playground-package
       (make-package playground-package-name
-                                   :use (cons base-package-name
-                                              (package-use-list base-package))))))
+                                   :use (list* base-package-name
+                                               "COMMON-LISP"
+                                               (package-use-list base-package))))))
 
 ;;
 ;; Persistent storage of playground contents
