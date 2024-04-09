@@ -62,6 +62,9 @@
 (defmethod hvs:file-content ((type (eql :md)) pathname)
   (text-view pathname "markdown"))
 
+(defmethod hvs:file-content ((type (eql :txt)) pathname)
+  (text-view pathname "text"))
+
 ;;
 ;; Source code view in ACE
 ;;
