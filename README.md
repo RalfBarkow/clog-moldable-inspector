@@ -6,6 +6,8 @@ A [moldable](https://moldabledevelopment.com/) Common Lisp object inspector base
 
 ## Dependencies
 
+You can install `clog-moldable-inspector` from [Ultralisp](http://ultralisp.org/). If you prefer a more manual installation, here is the list of dependencies:
+
  - [clog](https://github.com/rabbibotton/clog/), which you can install via Quicklisp or by any other means you may prefer.
   - [clog-ace](https://github.com/rabbibotton/clog/), which you should get directly from GitHub because the inspector depends on recent additions to it.
  - [html-inspector-views](https://codeberg.org/khinsen/html-inspector-views), which defines the (small) infrastructure for defining views and also most of the views used by the inspector. Separate systems and packages for view definitions avoid making clog-moldable-inspector and thus clog dependencies of every piece of code that implements custom views.
