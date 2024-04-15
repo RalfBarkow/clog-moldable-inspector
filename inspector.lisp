@@ -212,6 +212,10 @@
 .inspector-table {
   white-space: nowrap;
 }
+.inspector-table th {
+  text-align: left;
+  color: #aaa;
+}
 .inspector-tree li {
   display: block;
 }
