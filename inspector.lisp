@@ -54,21 +54,46 @@
     (unless (children view-element)
       (create-view-element view-element active-view))))
 
+(defun maximize-pane (current-pane max-button min-button)
+  (let ((panes (-> current-pane clog:parent-element children)))
+    (dolist (pane panes)
+      (setf (clog:hiddenp pane)
+            (not (string= (clog:html-id pane) (clog:html-id current-pane))))))
+  (setf (clog:hiddenp max-button) t)
+  (setf (clog:hiddenp min-button) nil)
+  (clog:remove-class current-pane "inspector-pane")
+  (clog:add-class current-pane "inspector-pane-maximized"))
+
+(defun minimize-pane (current-pane max-button min-button)
+  (let ((panes (-> current-pane clog:parent-element children)))
+    (dolist (pane panes)
+      (setf (clog:hiddenp pane) nil)))
+  (setf (clog:hiddenp max-button) nil)
+  (setf (clog:hiddenp min-button) t)
+  (clog:remove-class current-pane "inspector-pane-maximized")
+  (clog:add-class current-pane "inspector-pane"))
+
 (defun create-title-bar (pane object)
   (let* ((bar (clog:create-div pane :class "inspector-title-bar"))
-         (title (clog:create-span bar))
-         (close (clog:create-button bar
-                                    :class "inspector-close-button"
-                                    :content "×")))
+         (title (clog:create-span bar  :class "inspector-title"))
+         (_ (clog:create-span bar :class "separator"))
+         (maximize (clog:create-button bar :content *icon-maximize*))
+         (minimize (clog:create-button bar :content *icon-minimize*))
+         (close (clog:create-button bar :content *icon-close*)))
     (multiple-value-bind (html references)
         (hv:title-bar object)
       (setf (clog:inner-html title) html)
       (set-object-references title references))
-    (setf (clog:width title) (- (clog:width bar) (clog:offset-width close)))
-    (setf (clog:overflow-x title) :hidden)
     (clog:set-on-click close #'(lambda (obj)
                                  (declare (ignore obj))
                                  (clog:destroy pane)))
+    (clog:set-on-click maximize #'(lambda (obj)
+                                    (declare (ignore obj))
+                                    (maximize-pane pane maximize minimize)))
+    (clog:set-on-click minimize #'(lambda (obj)
+                                    (declare (ignore obj))
+                                    (minimize-pane pane maximize minimize)))
+    (setf (clog:hiddenp minimize) t)
     bar))
 
 (defun create-inspector-tabs (pane views ids)
@@ -118,12 +143,16 @@
     (setf (clog:scroll-left parent)
           (- (clog:scroll-width parent) (clog:client-width parent)))))
 
+;;
+;; CSS
+;;
+
 (defparameter *css*
 "
 .inspector {
   display: flex;
   justify-content: start;
-  height: 99vh;
+  Height: 99vh;
   overflow: auto;
 }
 .inspector-error {
@@ -141,6 +170,13 @@
   border: 1px solid #ccc;
   box-sizing:border-box;
 }
+.inspector-pane-maximized {
+  width: 100%;
+  height: 100%;
+  margin: 0px 10px;
+  border: 1px solid #ccc;
+  box-sizing:border-box;
+}
 .inspector-title-bar {
   display: flex;
   flex-wrap: nowrap;
@@ -149,6 +185,12 @@
   background-color: #ccc;
   padding: 5px 6px;
   white-space: nowrap;
+}
+.inspector-title-bar .title {
+  overflow-x: hidden;
+}
+.inspector-title-bar .separator {
+  margin-left: auto;
 }
 .inspector-title-bar button {
   background-color: inherit;
@@ -229,6 +271,14 @@
   margin: 10px 0px;
 }
 ")
+
+;;
+;; SVG buttons
+;;
+
+(defparameter *icon-close* (alexandria:read-file-into-string "svg/icon-close.svg"))
+(defparameter *icon-maximize* (alexandria:read-file-into-string "svg/icon-maximize.svg"))
+(defparameter *icon-minimize* (alexandria:read-file-into-string "svg/icon-minimize.svg"))
 
 ;;
 ;; Open an inpector in a new browser tab or window.
