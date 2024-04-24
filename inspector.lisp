@@ -54,22 +54,18 @@
     (unless (children view-element)
       (create-view-element view-element active-view))))
 
-(defun maximize-pane (current-pane max-button min-button)
+(defun maximize-pane (current-pane)
   (let ((panes (-> current-pane clog:parent-element children)))
     (dolist (pane panes)
       (setf (clog:hiddenp pane)
             (not (string= (clog:html-id pane) (clog:html-id current-pane))))))
-  (setf (clog:hiddenp max-button) t)
-  (setf (clog:hiddenp min-button) nil)
   (clog:remove-class current-pane "inspector-pane")
   (clog:add-class current-pane "inspector-pane-maximized"))
 
-(defun minimize-pane (current-pane max-button min-button)
+(defun minimize-pane (current-pane)
   (let ((panes (-> current-pane clog:parent-element children)))
     (dolist (pane panes)
       (setf (clog:hiddenp pane) nil)))
-  (setf (clog:hiddenp max-button) nil)
-  (setf (clog:hiddenp min-button) t)
   (clog:remove-class current-pane "inspector-pane-maximized")
   (clog:add-class current-pane "inspector-pane"))
 
@@ -77,9 +73,12 @@
   (let* ((bar (clog:create-div pane :class "inspector-title-bar"))
          (title (clog:create-span bar  :class "inspector-title"))
          (_ (clog:create-span bar :class "separator"))
-         (maximize (clog:create-button bar :content *icon-maximize*))
-         (minimize (clog:create-button bar :content *icon-minimize*))
+         (maximize (clog:create-button bar :class "inspector-maximize-button"
+                                           :content *icon-maximize*))
+         (minimize (clog:create-button bar :class "inspector-minimize-button"
+                                           :content *icon-minimize*))
          (close (clog:create-button bar :content *icon-close*)))
+    (declare (ignore _))
     (multiple-value-bind (html references)
         (hv:title-bar object)
       (setf (clog:inner-html title) html)
@@ -89,11 +88,10 @@
                                  (clog:destroy pane)))
     (clog:set-on-click maximize #'(lambda (obj)
                                     (declare (ignore obj))
-                                    (maximize-pane pane maximize minimize)))
+                                    (maximize-pane pane)))
     (clog:set-on-click minimize #'(lambda (obj)
                                     (declare (ignore obj))
-                                    (minimize-pane pane maximize minimize)))
-    (setf (clog:hiddenp minimize) t)
+                                    (minimize-pane pane)))
     bar))
 
 (defun create-inspector-tabs (pane views ids)
@@ -170,12 +168,24 @@
   border: 1px solid #ccc;
   box-sizing:border-box;
 }
+.inspector-pane .inspector-minimize-button {
+  display: none;
+}
+.inspector-pane .inspector-maximize-button {
+  display: inline;
+}
 .inspector-pane-maximized {
   width: 100%;
   height: 100%;
   margin: 0px 10px;
   border: 1px solid #ccc;
   box-sizing:border-box;
+}
+.inspector-pane-maximized .inspector-minimize-button {
+  display: inline;
+}
+.inspector-pane-maximized .inspector-maximize-button {
+  display: none;
 }
 .inspector-title-bar {
   display: flex;
