@@ -276,9 +276,22 @@
 ;; SVG buttons
 ;;
 
-(defparameter *icon-close* (alexandria:read-file-into-string "svg/icon-close.svg"))
-(defparameter *icon-maximize* (alexandria:read-file-into-string "svg/icon-maximize.svg"))
-(defparameter *icon-minimize* (alexandria:read-file-into-string "svg/icon-minimize.svg"))
+(defvar *svg-directory* (asdf:system-relative-pathname :clog-moldable-inspector "svg/"))
+
+(defparameter *icon-close*
+  (-> "icon-close.svg"
+      (merge-pathnames *svg-directory*)
+      alexandria:read-file-into-string))
+
+(defparameter *icon-maximize*
+  (-> "icon-maximize.svg"
+      (merge-pathnames *svg-directory*)
+      alexandria:read-file-into-string))
+
+(defparameter *icon-minimize*
+  (-> "icon-minimize.svg"
+      (merge-pathnames *svg-directory*)
+      alexandria:read-file-into-string))
 
 ;;
 ;; Open an inpector in a new browser tab or window.
