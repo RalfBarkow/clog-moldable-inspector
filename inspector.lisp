@@ -73,11 +73,12 @@
   (let* ((bar (clog:create-div pane :class "inspector-title-bar"))
          (title (clog:create-span bar  :class "inspector-title"))
          (_ (clog:create-span bar :class "separator"))
-         (maximize (clog:create-button bar :class "inspector-maximize-button"
+         (maximize (clog:create-button bar :class "inspector-button inspector-maximize-button"
                                            :content *icon-maximize*))
-         (minimize (clog:create-button bar :class "inspector-minimize-button"
+         (minimize (clog:create-button bar :class "inspector-button inspector-minimize-button"
                                            :content *icon-minimize*))
-         (close (clog:create-button bar :content *icon-close*)))
+         (close (clog:create-button bar :class "inspector-button"
+                                        :content *icon-close*)))
     (declare (ignore _))
     (multiple-value-bind (html references)
         (hv:title-bar object)
@@ -202,7 +203,7 @@
 .inspector-title-bar .separator {
   margin-left: auto;
 }
-.inspector-title-bar button {
+.inspector-title-bar .inspector-button {
   background-color: inherit;
   float: right;
   border: none;
