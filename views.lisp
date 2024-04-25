@@ -22,13 +22,13 @@
 
 (defmethod create-view-element (parent (view hv:html-view))
   (setf (clog:inner-html parent) (hv:html view))
-  (set-object-references parent (hv:references view)))
+  (set-object-references parent (hv:references view) (hv:object view)))
 
 (defmethod create-view-element (parent (view hv:lazy-html-view))
   (multiple-value-bind (html references)
       (funcall (hv:create-html view))
     (setf (clog:inner-html parent) html)
-    (set-object-references parent references)))
+    (set-object-references parent references (hv:object view))))
 
 ;;
 ;; File content view for text files

@@ -9,22 +9,29 @@
 ;; embedded in a DOM element.
 ;;
 
-(defun set-object-references (element references)
+(defun set-object-references (element references object)
   (let* ((current-pane (-> element
                            clog:parent-element
                            clog:parent-element))
          (parent-of-current-pane (-> current-pane clog:parent-element)))
     (dolist (ref references)
       (let ((target (cdr ref))
-            (ref-element (clog:attach-as-child element (car ref))))
-        (clog:set-on-mouse-click ref-element
-                                 #'(lambda (obj event)
-                                     (declare (ignore obj))
-                                     (unless (getf event :shift-key)
-                                       (dolist (pane (following-siblings current-pane))
-                                         (clog:destroy pane)))
-                                     (create-inspector-pane parent-of-current-pane target)))))))
-
+            (ref-element (clog:attach-as-child element (car ref)))
+            (ref-type (first (str:split "-" (car ref)))))
+        (cond ((string= ref-type "inspect")
+               (clog:set-on-mouse-click ref-element
+                #'(lambda (obj event)
+                    (declare (ignore obj))
+                    (unless (getf event :shift-key)
+                      (dolist (pane (following-siblings current-pane))
+                        (clog:destroy pane)))
+                    (create-inspector-pane parent-of-current-pane target))))
+              ((string= ref-type "action")
+               (clog:set-on-mouse-click ref-element
+                #'(lambda (obj event)
+                    (declare (ignore obj) (ignore event))
+                    (when (funcall target)
+                      (refresh-pane current-pane object))))))))))
 
 ;;
 ;; Construct the HTML/DOM representation of the inspector
@@ -73,6 +80,8 @@
   (let* ((bar (clog:create-div pane :class "inspector-title-bar"))
          (title (clog:create-span bar  :class "inspector-title"))
          (_ (clog:create-span bar :class "separator"))
+         (reload (clog:create-button bar :class "inspector-button"
+                                           :content *icon-refresh*))
          (maximize (clog:create-button bar :class "inspector-button inspector-maximize-button"
                                            :content *icon-maximize*))
          (minimize (clog:create-button bar :class "inspector-button inspector-minimize-button"
@@ -83,7 +92,7 @@
     (multiple-value-bind (html references)
         (hv:title-bar object)
       (setf (clog:inner-html title) html)
-      (set-object-references title references))
+      (set-object-references title references object))
     (clog:set-on-click close #'(lambda (obj)
                                  (declare (ignore obj))
                                  (clog:destroy pane)))
@@ -93,6 +102,9 @@
     (clog:set-on-click minimize #'(lambda (obj)
                                     (declare (ignore obj))
                                     (minimize-pane pane)))
+    (clog:set-on-click reload #'(lambda (obj)
+                                  (declare (ignore obj))
+                                  (refresh-pane pane object)))
     bar))
 
 (defun create-inspector-tabs (pane views ids)
@@ -127,12 +139,21 @@
                (setf (clog:height view-element) (- height 10))))))
 
 (defun create-inspector-pane (parent object)
+  (let ((pane (clog:create-div parent :class "inspector-pane")))
+    (create-pane-contents pane object)))
+
+(defun refresh-pane (pane object)
+  (dolist (element (children pane))
+    (clog:destroy element))
+  (create-pane-contents pane object))
+
+(defun create-pane-contents (pane object)
   (let* ((views (hv:all-views object))
          (ids (mapcar #'(lambda (x) (declare (ignore x)) (gensym "view"))
                       views))
-         (pane (clog:create-div parent :class "inspector-pane"))
          (title-bar (create-title-bar pane object))
          (tab-bar (create-inspector-tabs pane views ids))
+         (parent (clog:parent-element pane))
          (height (- (clog:height pane)
                     (clog:offset-height title-bar)
                     (clog:offset-height tab-bar))))
@@ -253,13 +274,13 @@
 .inspector-view {
   overflow: auto;
 }
-.inspector-clickable {
+.inspector-inspect {
   background-color: inherit;
   border: none;
   outline: none;
   cursor: pointer;
 }
-.inspector-clickable:hover {
+.inspector-inspect:hover {
   background-color: #ddd;
 }
 .inspector-table {
@@ -289,20 +310,15 @@
 
 (defvar *svg-directory* (asdf:system-relative-pathname :clog-moldable-inspector "svg/"))
 
-(defparameter *icon-close*
-  (-> "icon-close.svg"
+(defun load-svg-icon (filename)
+  (-> filename
       (merge-pathnames *svg-directory*)
       alexandria:read-file-into-string))
 
-(defparameter *icon-maximize*
-  (-> "icon-maximize.svg"
-      (merge-pathnames *svg-directory*)
-      alexandria:read-file-into-string))
-
-(defparameter *icon-minimize*
-  (-> "icon-minimize.svg"
-      (merge-pathnames *svg-directory*)
-      alexandria:read-file-into-string))
+(defparameter *icon-close* (load-svg-icon "icon-close.svg"))
+(defparameter *icon-maximize* (load-svg-icon "icon-maximize.svg"))
+(defparameter *icon-minimize* (load-svg-icon "icon-minimize.svg"))
+(defparameter *icon-refresh* (load-svg-icon "icon-refresh.svg"))
 
 ;;
 ;; Open an inpector in a new browser tab or window.
