@@ -126,40 +126,43 @@
                                                          view-in-closure)))))
     tabs))
 
-(defun create-inspector-body (pane height views ids)
-  (let* ((body (clog:create-div pane :class "inspector-body")))
-    (loop for id in ids
-          do (let ((view-element (clog:create-div body
-                                                  :html-id id
-                                                  :class "inspector-view")))
-               (setf (clog:hiddenp view-element) (not (equal id (first ids))))
-               ;; The 10 pixels account for the padding for
-               ;; inspector-view in the CSS. There doesn't seem
-               ;; to be a way to retrieve this value via CLOG.
-               (setf (clog:height view-element) (- height 10))))))
-
 (defun create-inspector-pane (parent object)
   (let ((pane (clog:create-div parent :class "inspector-pane")))
-    (create-pane-contents pane object)))
+    (create-pane-contents pane object 0)))
 
 (defun refresh-pane (pane object)
-  (dolist (element (children pane))
-    (clog:destroy element))
-  (create-pane-contents pane object))
+  (let ((active))
+    (destructuring-bind (title-bar tab-bar body) (children pane)
+      (declare (ignore title-bar) (ignore body))
+      (loop for tab in (children tab-bar)
+            and i from 0
+            when (string= (clog:css-class-name tab) "active")
+            do (setf active i)))
+    (dolist (element (children pane))
+      (clog:destroy element))
+    (create-pane-contents pane object active)))
 
-(defun create-pane-contents (pane object)
+(defun create-pane-contents (pane object active)
   (let* ((views (hv:all-views object))
          (ids (mapcar #'(lambda (x) (declare (ignore x)) (gensym "view"))
                       views))
          (title-bar (create-title-bar pane object))
          (tab-bar (create-inspector-tabs pane views ids))
+         (body (clog:create-div pane :class "inspector-body"))
          (parent (clog:parent-element pane))
          (height (- (clog:height pane)
                     (clog:offset-height title-bar)
                     (clog:offset-height tab-bar))))
-    (create-inspector-body pane height views ids)
-    (activate-tab tab-bar (clog:html-id (first (children tab-bar))))
-    (activate-view pane ids (first ids) (first views))
+    (dolist (id ids)
+      (let ((view-element (clog:create-div body
+                                           :html-id id
+                                           :class "inspector-view")))
+               ;; The 10 pixels account for the padding for
+               ;; inspector-view in the CSS. There doesn't seem
+               ;; to be a way to retrieve this value via CLOG.
+               (setf (clog:height view-element) (- height 10))))
+    (activate-tab tab-bar (clog:html-id (nth active (children tab-bar))))
+    (activate-view pane ids (nth active ids) (nth active views))
     (setf (clog:scroll-left parent)
           (- (clog:scroll-width parent) (clog:client-width parent)))))
 
