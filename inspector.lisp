@@ -79,7 +79,7 @@
 (defun create-title-bar (pane object)
   (let* ((bar (clog:create-div pane :class "inspector-title-bar"))
          (title (clog:create-span bar  :class "inspector-title"))
-         (_ (clog:create-span bar :class "separator"))
+         (_ (clog:create-span bar :class "inspector-title-bar-separator"))
          (reload (clog:create-button bar :class "inspector-button"
                                            :content *icon-refresh*))
          (maximize (clog:create-button bar :class "inspector-button inspector-maximize-button"
@@ -221,14 +221,16 @@
   padding: 5px 6px;
   white-space: nowrap;
 }
-.inspector-title-bar .title {
+.inspector-title-bar .inspector-title {
   overflow-x: hidden;
+  flex-shrink: 5;
 }
-.inspector-title-bar .separator {
+.inspector-title-bar .inspector-title-bar-separator {
   margin-left: auto;
 }
 .inspector-title-bar .inspector-button {
   background-color: inherit;
+  flex-shrink: 0;
   float: right;
   border: none;
   outline: none;
