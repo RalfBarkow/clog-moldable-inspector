@@ -30,7 +30,7 @@
                (clog:set-on-mouse-click ref-element
                 #'(lambda (obj event)
                     (declare (ignore obj) (ignore event))
-                    (when (funcall target)
+                    (when (hv:eval-thunk target)
                       (refresh-pane current-pane object))))))))))
 
 ;;
