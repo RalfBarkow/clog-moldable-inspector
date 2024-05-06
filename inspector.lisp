@@ -77,38 +77,43 @@
   (clog:add-class current-pane "inspector-pane"))
 
 (defun create-title-bar (pane object)
-  (let* ((bar (clog:create-div pane :class "inspector-title-bar"))
-         (title (clog:create-span bar  :class "inspector-title"))
-         (_ (clog:create-span bar :class "inspector-title-bar-separator"))
-         (reload (clog:create-button bar :class "inspector-button"
-                                           :content *icon-refresh*))
-         (maximize (clog:create-button bar :class "inspector-button inspector-maximize-button"
-                                           :content *icon-maximize*))
-         (minimize (clog:create-button bar :class "inspector-button inspector-minimize-button"
-                                           :content *icon-minimize*))
-         (close (clog:create-button bar :class "inspector-button"
-                                        :content *icon-close*)))
-    (declare (ignore _))
-    (multiple-value-bind (html references)
-        (hv:title-bar object)
-      (setf (clog:inner-html title) html)
-      (set-object-references title references object))
-    (clog:set-on-click close #'(lambda (obj)
-                                 (declare (ignore obj))
-                                 (clog:destroy pane)))
-    (clog:set-on-click maximize #'(lambda (obj)
+  (let ((bar (clog:create-div pane :class "inspector-title-bar")))
+    (let ((title (clog:create-span bar :class "inspector-title")))
+      (multiple-value-bind (html references)
+          (hv:title-bar object)
+        (setf (clog:inner-html title) html)
+        (set-object-references title references object)))
+    (clog:create-span bar :class "inspector-title-bar-separator")
+    (let ((action (clog:create-span bar
+                                    :class "inspector-title-bar-action-buttons")))
+      (multiple-value-bind (html references)
+          (hv:title-bar-action-buttons object)
+        (setf (clog:inner-html action) html)
+        (set-object-references action references object)))
+    (let ((reload (clog:create-button bar :class "inspector-button"
+                                          :content *icon-refresh*)))
+      (clog:set-on-click reload #'(lambda (obj)
                                     (declare (ignore obj))
-                                    (maximize-pane pane)))
-    (clog:set-on-click minimize #'(lambda (obj)
-                                    (declare (ignore obj))
-                                    (minimize-pane pane)))
-    (clog:set-on-click reload #'(lambda (obj)
-                                  (declare (ignore obj))
-                                  (refresh-pane pane object)))
+                                    (refresh-pane pane object))))
+    (let ((maximize (clog:create-button bar :class "inspector-button inspector-maximize-button"
+                                            :content *icon-maximize*)))
+      (clog:set-on-click maximize #'(lambda (obj)
+                                      (declare (ignore obj))
+                                      (maximize-pane pane))))
+    (let ((minimize (clog:create-button bar :class "inspector-button inspector-minimize-button"
+                                            :content *icon-minimize*)))
+      (clog:set-on-click minimize #'(lambda (obj)
+                                      (declare (ignore obj))
+                                      (minimize-pane pane))))
+    (let ((close (clog:create-button bar :class "inspector-button"
+                                         :content *icon-close*)))
+      (clog:set-on-click close #'(lambda (obj)
+                                   (declare (ignore obj))
+                                   (clog:destroy pane))))
     bar))
 
 (defun create-inspector-tabs (pane views ids)
-  (let ((view-titles (mapcar #'hv:title views))
+  (let ((view-titles (mapcar #'hv:view-title views))
         (tabs (clog:create-div pane :class "inspector-tabs")))
     (loop for tab-text in view-titles
           for id in ids
@@ -237,6 +242,10 @@
   cursor: pointer;
   padding: 0px 5px;
 }
+.inspector-title-bar .inspector-action {
+  flex-shrink: 0;
+  float: right;
+}
 .inspector-title-bar-class {
   cursor: pointer;
   display: inline;
@@ -253,6 +262,9 @@
 }
 .inspector-title-bar-object:hover {
   background-color: #aaa;
+}
+.inspector-title-bar-action-buttons {
+  padding: 0px 5px;
 }
 .inspector-tabs {
   overflow: hidden;

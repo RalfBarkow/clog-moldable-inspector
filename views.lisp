@@ -21,8 +21,8 @@
   (funcall (create-fn view) parent))
 
 (defmethod create-view-element (parent (view hv:html-view))
-  (setf (clog:inner-html parent) (hv:html view))
-  (set-object-references parent (hv:references view) (hv:object view)))
+  (setf (clog:inner-html parent) (hv:view-html view))
+  (set-object-references parent (hv:view-references view) (hv:view-object view)))
 
 ;;
 ;; File content view for text files
