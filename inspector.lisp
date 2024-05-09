@@ -136,7 +136,7 @@
     (create-pane-contents pane object 0)))
 
 (defun refresh-pane (pane object)
-  (let ((active))
+  (let ((active 0))
     (destructuring-bind (title-bar tab-bar body) (children pane)
       (declare (ignore title-bar) (ignore body))
       (loop for tab in (children tab-bar)
