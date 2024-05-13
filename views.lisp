@@ -98,5 +98,5 @@
                          :direction :input
                          :if-does-not-exist nil)
     (when input
-      (+ 2 (loop for i from 1 to character-offset
-                 count (eql #\Newline (read-char input nil nil)))))))
+      (loop for i from 1 to character-offset
+            count (eql #\Newline (read-char input nil nil))))))
