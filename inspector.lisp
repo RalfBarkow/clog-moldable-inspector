@@ -124,11 +124,20 @@
                     (tab (clog:create-button tabs
                                             :content tab-text
                                             :html-id tab-id)))
-               (clog:set-on-click tab #'(lambda (obj)
-                                          (declare (ignore obj))
-                                          (activate-tab tabs tab-id)
-                                          (activate-view pane ids id-in-closure
-                                                         view-in-closure)))))
+               (clog:set-on-mouse-click tab
+                 #'(lambda (obj event)
+                     (declare (ignore obj))
+                     (if (getf event :alt-key)
+                         (when-let (method (hv:view-method view-in-closure))
+                           (unless (getf event :shift-key)
+                             (dolist (other-pane (following-siblings pane))
+                               (clog:destroy other-pane)))
+                           (create-inspector-pane (-> pane clog:parent-element)
+                                                  method))
+                         (progn
+                           (activate-tab tabs tab-id)
+                           (activate-view pane ids id-in-closure
+                                          view-in-closure)))))))
     tabs))
 
 (defun create-inspector-pane (parent object)
