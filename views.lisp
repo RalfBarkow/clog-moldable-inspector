@@ -63,8 +63,18 @@
 ;; Source code view in ACE
 ;;
 
-;; Redefine two methods from html-inspector-views
+;; Redefine tgree methods from html-inspector-views
 (hv:defview hvs:source (object function)
+  (multiple-value-bind (pathname offset)
+      (hvs::source-code-location object)
+    (when (and pathname offset)
+      (make-instance 'clog-view
+                     :title "Source code"
+                     :priority 1
+                     :create-fn #'(lambda (parent)
+                                    (ace-source-view parent pathname offset))))))
+
+(hv:defview hvs:source (object method)
   (multiple-value-bind (pathname offset)
       (hvs::source-code-location object)
     (when (and pathname offset)
