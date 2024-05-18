@@ -128,12 +128,12 @@
                  #'(lambda (obj event)
                      (declare (ignore obj))
                      (if (getf event :alt-key)
-                         (when-let (method (hv:view-method view-in-closure))
+                         (progn
                            (unless (getf event :shift-key)
                              (dolist (other-pane (following-siblings pane))
                                (clog:destroy other-pane)))
                            (create-inspector-pane (-> pane clog:parent-element)
-                                                  method))
+                                                  view-in-closure))
                          (progn
                            (activate-tab tabs tab-id)
                            (activate-view pane ids id-in-closure
