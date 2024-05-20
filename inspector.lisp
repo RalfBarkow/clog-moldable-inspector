@@ -77,15 +77,15 @@
   (clog:add-class current-pane "inspector-pane"))
 
 (defun create-title-bar (pane object)
-  (let ((bar (clog:create-div pane :class "inspector-title-bar")))
-    (let ((title (clog:create-span bar :class "inspector-title"))
-          (tb-view (hv:title-bar object)))
+  (let ((bar (clog:create-div pane :class "inspector-title-bar"))
+        (tb-view (hv:title-bar object))
+        (ab-view (hv:title-bar-action-buttons object)))
+    (let ((title (clog:create-span bar :class "inspector-title")))
       (setf (clog:inner-html title) (hv:view-html tb-view))
       (set-object-references title (hv:view-references tb-view) object))
     (clog:create-span bar :class "inspector-title-bar-separator")
     (let ((action (clog:create-span bar
-                                    :class "inspector-title-bar-action-buttons"))
-          (ab-view (hv:title-bar-action-buttons object)))
+                                    :class "inspector-title-bar-action-buttons")))
       (setf (clog:inner-html action) (hv:view-html ab-view))
       (set-object-references action (hv:view-references ab-view) object))
     (let ((reload (clog:create-button bar :class "inspector-button"
@@ -108,6 +108,15 @@
       (clog:set-on-click close #'(lambda (obj)
                                    (declare (ignore obj))
                                    (clog:destroy pane))))
+    (clog:set-on-mouse-click bar
+      #'(lambda (obj event)
+          (declare (ignore obj))
+          (when (getf event :alt-key)
+            (unless (getf event :shift-key)
+              (dolist (other-pane (following-siblings pane))
+                (clog:destroy other-pane)))
+            (create-inspector-pane (-> pane clog:parent-element) tb-view)
+            (create-inspector-pane (-> pane clog:parent-element) ab-view))))
     bar))
 
 (defun create-inspector-tabs (pane views ids)
