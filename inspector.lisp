@@ -313,6 +313,10 @@
 .inspector-table th {
   text-align: left;
   color: #aaa;
+  padding: 0 5px;
+}
+.inspector-table td {
+  padding: 0 5px;
 }
 .inspector-tree li {
   display: block;
