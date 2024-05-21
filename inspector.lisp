@@ -29,9 +29,15 @@
               ((string= ref-type "action")
                (clog:set-on-mouse-click ref-element
                 #'(lambda (obj event)
-                    (declare (ignore obj) (ignore event))
-                    (when (hv:eval-thunk target)
-                      (refresh-pane current-pane object))))))))))
+                    (declare (ignore obj))
+                    (if (getf event :alt-key)
+                        (progn
+                          (unless (getf event :shift-key)
+                            (dolist (pane (following-siblings current-pane))
+                              (clog:destroy pane)))
+                          (create-inspector-pane parent-of-current-pane target))
+                        (when (hv:eval-thunk target)
+                          (refresh-pane current-pane object)))))))))))
 
 ;;
 ;; Construct the HTML/DOM representation of the inspector
@@ -115,8 +121,7 @@
             (unless (getf event :shift-key)
               (dolist (other-pane (following-siblings pane))
                 (clog:destroy other-pane)))
-            (create-inspector-pane (-> pane clog:parent-element) tb-view)
-            (create-inspector-pane (-> pane clog:parent-element) ab-view))))
+            (create-inspector-pane (-> pane clog:parent-element) tb-view))))
     bar))
 
 (defun create-inspector-tabs (pane views ids)
