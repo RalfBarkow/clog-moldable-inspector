@@ -17,7 +17,7 @@ You can install `clog-moldable-inspector` from [Ultralisp](http://ultralisp.org/
 
 ```
 (asdf:load-system :clog-moldable-inspector)
-(clog-moldable-inspector:clog-inspect 42)
+(clog-moldable-inspector:clog-inspect :object 42)
 ```
 
 You can replace `42` by any Lisp object of course. That's the point of an inspector.
@@ -25,8 +25,8 @@ You can replace `42` by any Lisp object of course. That's the point of an inspec
 A good first exploration is inspecting a pathname corresponding to a directory on your computer:
 ```
 (clog-moldable-inspector:clog-inspect
-   (merge-pathnames #p"common-lisp/clog-moldable-inspector/"
-                    (user-homedir-pathname)))
+   :object (merge-pathnames #p"common-lisp/clog-moldable-inspector/"
+                            (user-homedir-pathname)))
 ```
 
 Then click on a filename:
@@ -50,6 +50,11 @@ without any argument to inspect the current state of your Common Lisp image, for
 (clog-moldable-inspector:clog-inspect-class 'clog:clog-element)
 ```
 `clog-inspect-package` with no argument inspects `*package*`.
+
+If [Quicklisp](https://www.quicklisp.org/) has been loaded into your image before clog-moldable-inspector, you browse the releases and systems of your Quicklisp distributions via
+```
+(clog-moldable-inspector:clog-inspect html-inspector-views:*quicklisp*)
+```
 
 ## Examples of view definitions
 

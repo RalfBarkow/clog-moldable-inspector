@@ -364,9 +364,11 @@
 
 ;;
 ;; Open an inpector in a new browser tab or window.
-;; This is done by assigning the object to *object* and then
+;; The details of how this is done depends on how clog-inspect is called,
+;; in particular if it's called from a CLOG application or not. One
+;; strategy is assigning the object to *object* and then
 ;; opening the inspector URL in a browser. The browser connecting
-;; to the Lisp process causes on-new-window to be called, which
+;; to the Lisp process causes on-new-inspector to be called, which
 ;; reads *object*. This should be OK for the typical interactive
 ;; use case, but if you call clog-inspect in a loop, you will probably
 ;; get a mess.
@@ -374,35 +376,50 @@
 
 (defvar *object* nil)
 
-(defun on-new-window (body)
-  (let ((sb (clog:create-style-block body)))
-    (setf (clog:text sb) *css*))
-  (let ((html-document (clog:html-document body)))
-    (setf (clog:title html-document) "Inspector"))
-  (let ((inspector (clog:create-div body :class "inspector")))
-    (create-inspector-pane inspector *object*)))
+(defun on-new-inspector (body &key (object *object*))
+ (let ((sb (clog:create-style-block (clog:connection-body body))))
+   (setf (clog:text sb) *css*))
+ (when (typep body 'clog:clog-body)
+   (let ((html-document (clog:html-document body)))
+     (setf (clog:title html-document) "Inspector")))
+ (let ((inspector (clog:create-div body :class "inspector")))
+   (create-inspector-pane inspector object)))
 
-(defun clog-inspect ( &optional (object hvs:*image*))
-  (setf *object* object)
-  (clog:open-browser
-   :url (format nil "http://127.0.0.1:~A/inspector" clog:*clog-port*)))
+(defun clog-inspect (&key (object hvs:*image*)
+                          (clog-obj clog-user:*body*)
+                          (use-popup t)
+                          (base-url "/inspector"))
+ "If CLOG is not running, CLOG is started. If CLOG-OBJ is nil, BASE-URL is
+installed as the path for inspector windows. If CLOG-OBJ is set and USE-POPUP
+is T, then a popup window will be generated parented to CLOG-OBJ. If USE-POPUP
+is NIL, CLOG-OBJ is assumed to be the parent of the inspector."
+ (unless (clog:is-running-p)
+   (clog:initialize nil)
+   (clog:enable-clog-popup))
+ (unless clog-obj
+   (clog:set-on-new-window #'on-new-inspector
+                           :path base-url))
+ (setf clog-obj (if clog-obj
+                    (if use-popup
+                        (clog:open-clog-popup clog-obj)
+                        clog-obj)))
+ (if clog-obj
+     (when (clog:validp clog-obj)
+       (on-new-inspector clog-obj :object object))
+     (progn
+       (setf *object* object)
+       (clog:open-browser
+         :url (format nil "http://127.0.0.1:~A/inspector" clog:*clog-port*)))))
 
 ;; Shorthands for convenience
 
 (defun clog-inspect-package (&optional string-or-symbol)
-  (if string-or-symbol
-      (clog-inspect (find-package string-or-symbol))
-      (clog-inspect *package*)))
+ (if string-or-symbol
+     (clog-inspect :object (find-package string-or-symbol))
+     (clog-inspect :object *package*)))
 
 (defun clog-inspect-system (string-or-symbol)
-  (clog-inspect (asdf:find-system string-or-symbol)))
+ (clog-inspect :object (asdf:find-system string-or-symbol)))
 
 (defun clog-inspect-class (string-or-symbol)
-  (clog-inspect (find-class string-or-symbol)))
-
-;;
-;; Initialization
-;;
-(clog:initialize nil)
-(clog:set-on-new-window #'on-new-window
-                        :path "/inspector")
+ (clog-inspect :object (find-class string-or-symbol)))
