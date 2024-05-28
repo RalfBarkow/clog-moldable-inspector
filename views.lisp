@@ -15,14 +15,14 @@
 ;; Create a view element in the DOM
 ;;
 
-(defgeneric create-view-element (parent view))
+(defgeneric create-view-element (pane parent view))
 
-(defmethod create-view-element (parent (view clog-view))
-  (funcall (create-fn view) parent))
+(defmethod create-view-element (pane parent (view clog-view))
+  (funcall (create-fn view) pane parent))
 
-(defmethod create-view-element (parent (view hv:html-view))
+(defmethod create-view-element (pane parent (view hv:html-view))
   (setf (clog:inner-html parent) (hv:view-html view))
-  (set-object-references parent (hv:view-references view) (hv:view-object view)))
+  (set-object-references pane parent (hv:view-references view)))
 
 ;;
 ;; File content view for text files
@@ -32,7 +32,8 @@
   (make-instance 'clog-view
                  :title "Text"
                  :priority 1
-                 :create-fn #'(lambda (parent)
+                 :create-fn #'(lambda (pane parent)
+                                (declare (ignore pane))
                                 (ace-view parent pathname ace-mode))))
 
 (defun ace-view (parent pathname ace-mode)
@@ -71,7 +72,8 @@
       (make-instance 'clog-view
                      :title "Source code"
                      :priority 1
-                     :create-fn #'(lambda (parent)
+                     :create-fn #'(lambda (pane parent)
+                                    (declare (ignore pane))
                                     (ace-source-view parent pathname offset))))))
 
 (hv:defview hvs:source (object method)
@@ -81,7 +83,8 @@
       (make-instance 'clog-view
                      :title "Source code"
                      :priority 1
-                     :create-fn #'(lambda (parent)
+                     :create-fn #'(lambda (pane parent)
+                                    (declare (ignore pane))
                                     (ace-source-view parent pathname offset))))))
 
 (hv:defview hvs:source (object package)
@@ -91,7 +94,8 @@
       (make-instance 'clog-view
                      :title "Source code"
                      :priority 8
-                     :create-fn #'(lambda (parent)
+                     :create-fn #'(lambda (pane parent)
+                                    (declare (ignore pane))
                                     (ace-source-view parent pathname offset))))))
 
 (defun ace-source-view (parent pathname offset)

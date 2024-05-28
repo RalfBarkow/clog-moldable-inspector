@@ -12,10 +12,10 @@
   (make-instance 'clog-view
                  :title "Playground"
                  :priority 100
-                 :create-fn #'(lambda (parent)
-                                (playground-view parent object))))
+                 :create-fn #'(lambda (pane parent)
+                                (playground-view pane parent object))))
 
-(defun playground-view (parent object)
+(defun playground-view (pane parent object)
   (let* ((view (clog:create-div parent :class "inspector-playground"))
          (ace (clog-ace:create-clog-ace-element view))
          (eval-button (clog:create-button view :content "Eval")))
@@ -38,20 +38,15 @@
      eval-button
      #'(lambda (obj event)
          (declare (ignore obj))
-         (let* ((current-pane (-> parent
-                                  clog:parent-element
-                                  clog:parent-element))
-                (parent-of-current-pane (-> current-pane clog:parent-element))
-                (selection (clog-ace:selected-text ace))
+         (let* ((selection (clog-ace:selected-text ace))
                 (text (if (zerop (length selection))
                           (clog-ace:text-value ace)
                           selection)))
-           (unless (getf event :shift-key)
-             (dolist (pane (following-siblings current-pane))
-               (clog:destroy pane)))
-           (create-inspector-pane parent-of-current-pane 
-                                  (-> text
-                                      (eval-in-context object))))))
+           (with-slots (inspector) pane
+             (unless (getf event :shift-key)
+               (close-panes-after inspector pane))
+             (create-pane inspector (-> text
+                                        (eval-in-context object)))))))
     (clog:set-on-change
      ace
      #'(lambda (obj)

@@ -11,12 +11,14 @@
   :depends-on (#:clog #:clog-ace
                #:cl-base32
                #:flexi-streams
+               #:fset
                #:html-inspector-views
                #:html-inspector-views/standard
                #:alexandria
                #:arrows
                #:str)
   :components ((:file "package")
+               (:file "utilities")
                (:file "inspector")
                (:file "views")
                (:file "playground")))

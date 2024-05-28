@@ -5,192 +5,263 @@
 (in-package :clog-moldable-inspector)
 
 ;;
+;; Inspector class
+;;
+
+(defclass inspector ()
+  ((panes :accessor inspector-panes :initform (fset:empty-seq))
+   (clog-obj :accessor clog-obj  :initarg :clog-obj)))
+
+(defun create-inspector (parent-obj)
+  (make-instance 'inspector
+                 :clog-obj (clog:create-div parent-obj
+                                            :class "inspector")))
+
+(defgeneric add-pane (inspector object))
+(defgeneric close-pane (inspector pane))
+(defgeneric close-panes-after (inspector pane))
+(defgeneric minimize-pane (inspector pane))
+(defgeneric maximize-pane (inspector pane))
+
+;;
+;; Pane class
+;;
+
+(defclass pane ()
+  ((inspector :reader inspector :initarg :inspector)
+   (object :accessor pane-object :initarg :object)
+   (views :accessor pane-views :initform (fset:empty-seq))
+   (active-view :accessor pane-active-view :initform 0)
+   (clog-obj :accessor clog-obj)
+   (tab-ids :accessor pane-tab-ids)
+   (view-ids :accessor pane-view-ids)))
+
+(defgeneric minimize (pane))
+(defgeneric maximize (pane))
+(defgeneric refresh (pane))
+(defgeneric select-view (pane view-index))
+
+;;
+;; Methods for inspector operations
+;;
+
+(defmethod add-pane ((inspector inspector) pane)
+  (with-slots (panes) inspector
+    (callf panes #'fset:with-last pane)))
+
+(defmethod close-pane ((inspector inspector) (pane pane))
+  (with-slots (panes) inspector
+    (let ((index (fset:position pane panes :test #'eq)))
+      (-> (fset:@ panes index)
+          clog-obj
+          clog:destroy)
+      (callf panes #'fset:less index))))
+
+(defmethod close-panes-after ((inspector inspector) (pane pane))
+  (with-slots (panes) inspector
+    (let ((index (fset:position pane panes :test #'eq)))
+      (when index
+        (loop for i from (- (fset:size panes) 1) above index
+              do (-> (fset:@ panes i)
+                     clog-obj
+                     clog:destroy))
+        (setf panes (fset:subseq panes 0 (+ 1 index)))))))
+
+(defmethod minimize-pane ((inspector inspector) (pane pane))
+  (with-slots (panes) inspector
+    (fset:do-seq (some-pane panes)
+      (setf (clog:hiddenp (clog-obj some-pane)) nil))
+    (clog:remove-class (clog-obj pane) "inspector-pane-maximized")
+    (clog:add-class (clog-obj pane) "inspector-pane")))
+
+(defmethod maximize-pane ((inspector inspector) (pane pane))
+  (with-slots (panes) inspector
+    (fset:do-seq (some-pane panes)
+      (setf (clog:hiddenp (clog-obj some-pane))
+            (not (eq some-pane pane))))
+    (clog:remove-class (clog-obj pane) "inspector-pane")
+    (clog:add-class (clog-obj pane) "inspector-pane-maximized")))
+
+;;
+;; Methods for pane operations
+;;
+
+(defun create-pane (inspector object)
+  (let ((pane (make-instance 'pane
+                             :inspector inspector
+                             :object object)))
+    (load-views pane)
+    (setf (clog-obj pane) (clog:create-div (clog-obj inspector)
+                                           :class "inspector-pane"))
+    (create-dom pane)
+    (add-pane inspector pane)
+    (select-view pane 0)
+    pane))
+
+(defun load-views (pane)
+  (with-slots (object views tab-ids view-ids) pane
+    (setf views (hv:all-views object))
+    (setf tab-ids (mapcar #'(lambda (x)
+                              (declare (ignore x))
+                              (gensym "tab"))
+                          views))
+    (setf view-ids (mapcar #'(lambda (x)
+                               (declare (ignore x))
+                               (gensym "view"))
+                           views))))
+
+(defmethod minimize ((pane pane))
+  (minimize-pane (inspector pane) pane))
+
+(defmethod maximize ((pane pane))
+  (maximize-pane (inspector pane) pane))
+
+(defmethod refresh ((pane pane))
+  (dolist (element (children (clog-obj pane)))
+    (clog:destroy element))
+  (load-views pane)
+  (create-dom pane)
+  (select-view pane (pane-active-view pane)))
+
+(defmethod select-view ((pane pane) view-index)
+  (with-slots (clog-obj views tab-ids view-ids active-view) pane
+    (loop for view-id in view-ids
+          for tab-id in tab-ids
+          for index from 0
+          do (let ((active? (equal index view-index))
+                   (tab (clog:attach-as-child clog-obj tab-id)))
+               (if active?
+                   (clog:add-class tab "active")
+                   (clog:remove-class tab "active"))
+               (setf (clog:hiddenp (clog:attach-as-child clog-obj view-id))
+                     (not active?))))
+    (let ((view-element (clog:attach-as-child clog-obj (nth view-index view-ids))))
+      (unless (children view-element)
+        (create-view-element pane view-element (nth view-index views))))
+    (setf active-view view-index)))
+
+;;
+;; Create the DOM representation of a pane
+;;
+
+(defun create-dom (pane)
+  (with-slots (clog-obj object views view-ids) pane
+    (let* ((title-bar (create-title-bar pane))
+           (tab-bar (create-tabs pane))
+           (body (clog:create-div clog-obj :class "inspector-body"))
+           (parent (clog:parent-element clog-obj))
+           (height (- (clog:height clog-obj)
+                      (clog:offset-height title-bar)
+                      (clog:offset-height tab-bar))))
+      (dolist (id view-ids)
+        (let ((view-element (clog:create-div body
+                                             :html-id id
+                                             :class "inspector-view")))
+          ;; The 10 pixels account for the padding for
+          ;; inspector-view in the CSS. There doesn't seem
+          ;; to be a way to retrieve this value via CLOG.
+          (setf (clog:height view-element) (- height 10))))
+      (setf (clog:scroll-left parent)
+            (- (clog:scroll-width parent) (clog:client-width parent))))))
+
+(defun create-title-bar (pane)
+  (with-slots (clog-obj object inspector) pane
+    (let ((bar (clog:create-div clog-obj :class "inspector-title-bar"))
+          (tb-view (hv:title-bar object))
+          (ab-view (hv:title-bar-action-buttons object)))
+      (let ((title (clog:create-span bar :class "inspector-title")))
+        (setf (clog:inner-html title) (hv:view-html tb-view))
+        (set-object-references pane title (hv:view-references tb-view)))
+      (clog:create-span bar :class "inspector-title-bar-separator")
+      (let ((action (clog:create-span bar
+                                      :class "inspector-title-bar-action-buttons")))
+        (setf (clog:inner-html action) (hv:view-html ab-view))
+        (set-object-references pane action (hv:view-references ab-view)))
+      (create-title-bar-button bar *icon-refresh* (hv:thunk (refresh pane)))
+      (create-title-bar-button bar *icon-maximize* (hv:thunk (maximize pane))
+                               :classes "inspector-button inspector-maximize-button")
+      (create-title-bar-button bar *icon-minimize* (hv:thunk (minimize pane))
+                               :classes "inspector-button inspector-minimize-button")
+      (create-title-bar-button bar *icon-close* (hv:thunk (close-pane inspector pane)))
+      (clog:set-on-mouse-click bar
+                               #'(lambda (obj event)
+                                   (declare (ignore obj))
+                                   (when (getf event :alt-key)
+                                     (unless (getf event :shift-key)
+                                       (close-panes-after inspector pane))
+                                     (create-pane inspector tb-view))))
+      bar)))
+
+(defun create-title-bar-button (bar content thunk &key (classes "inspector-button"))
+  (let ((button (clog:create-button bar :class classes
+                                        :content content)))
+    (clog:set-on-click button #'(lambda (obj)
+                                  (declare (ignore obj))
+                                  (hv:eval-thunk thunk)))))
+
+(defun create-tabs (pane)
+  (with-slots (clog-obj inspector views tab-ids) pane
+    (let ((view-titles (mapcar #'hv:view-title views))
+          (tabs (clog:create-div clog-obj :class "inspector-tabs")))
+      (loop for tab-text in view-titles
+            for tab-id in tab-ids
+            for view in views
+            for index from 0
+            do (let* ((tab (clog:create-button tabs
+                                               :content tab-text
+                                               :html-id tab-id))
+                      (view* view)
+                      (index* index))
+                 (clog:set-on-mouse-click
+                  tab
+                  #'(lambda (obj event)
+                      (declare (ignore obj))
+                      (if (getf event :alt-key)
+                          (progn
+                            (unless (getf event :shift-key)
+                              (close-panes-after inspector pane))
+                            (create-pane inspector view*))
+                          (progn
+                            (select-view pane index*)))))))
+      tabs)))
+
+;;
 ;; Define the mouse click actions for the object references
 ;; embedded in a DOM element.
 ;;
 
-(defun set-object-references (element references object)
-  (let* ((current-pane (-> element
-                           clog:parent-element
-                           clog:parent-element))
-         (parent-of-current-pane (-> current-pane clog:parent-element)))
-    (dolist (ref references)
-      (let ((target (cdr ref))
-            (ref-element (clog:attach-as-child element (car ref)))
-            (ref-type (first (str:split "-" (car ref)))))
-        (cond ((string= ref-type "inspect")
-               (clog:set-on-mouse-click ref-element
-                #'(lambda (obj event)
-                    (declare (ignore obj))
-                    (unless (getf event :shift-key)
-                      (dolist (pane (following-siblings current-pane))
-                        (clog:destroy pane)))
-                    (create-inspector-pane parent-of-current-pane target))))
-              ((string= ref-type "action")
-               (clog:set-on-mouse-click ref-element
-                #'(lambda (obj event)
-                    (declare (ignore obj))
-                    (if (getf event :alt-key)
-                        (progn
-                          (unless (getf event :shift-key)
-                            (dolist (pane (following-siblings current-pane))
-                              (clog:destroy pane)))
-                          (create-inspector-pane parent-of-current-pane target))
-                        (when (hv:eval-thunk target)
-                          (refresh-pane current-pane object)))))))))))
-
-;;
-;; Construct the HTML/DOM representation of the inspector
-;;
+(defun set-object-references (pane element references)
+  (with-slots (object inspector clog-obj) pane
+    (let* ((parent-of-current-pane (-> clog-obj clog:parent-element)))
+      (dolist (ref references)
+        (let ((target (cdr ref))
+              (ref-element (clog:attach-as-child element (car ref)))
+              (ref-type (first (str:split "-" (car ref)))))
+          (cond ((string= ref-type "inspect")
+                 (clog:set-on-mouse-click
+                  ref-element
+                  #'(lambda (obj event)
+                      (declare (ignore obj))
+                      (unless (getf event :shift-key)
+                        (close-panes-after inspector pane))
+                      (create-pane inspector target))))
+                ((string= ref-type "action")
+                 (clog:set-on-mouse-click
+                  ref-element
+                  #'(lambda (obj event)
+                      (declare (ignore obj))
+                      (if (getf event :alt-key)
+                          (progn
+                            (unless (getf event :shift-key)
+                              (close-panes-after inspector pane))
+                            (create-pane inspector target))
+                          (when (hv:eval-thunk target)
+                            (refresh pane))))))))))))
 
 (defun children (element)
   (loop for child = (clog:first-child element) then (clog:next-sibling child)
         until (string= (clog:html-id child) "undefined")
         collect child))
-
-(defun following-siblings (element)
-  (loop for sibling = (clog:next-sibling element) then (clog:next-sibling sibling)
-        until (string= (clog:html-id sibling) "undefined")
-        collect sibling))
-
-(defun activate-tab (tabs active-id)
-  (dolist (child (children tabs))
-    (if (string= (clog:html-id child) active-id)
-        (clog:add-class child "active")
-        (clog:remove-class child "active"))))
-
-(defun activate-view (pane ids active-id active-view)
-  (dolist (id ids)
-    (setf (clog:hiddenp (clog:attach-as-child pane id))
-          (not (string= id active-id))))
-  (let ((view-element (clog:attach-as-child pane active-id)))
-    (unless (children view-element)
-      (create-view-element view-element active-view))))
-
-(defun maximize-pane (current-pane)
-  (let ((panes (-> current-pane clog:parent-element children)))
-    (dolist (pane panes)
-      (setf (clog:hiddenp pane)
-            (not (string= (clog:html-id pane) (clog:html-id current-pane))))))
-  (clog:remove-class current-pane "inspector-pane")
-  (clog:add-class current-pane "inspector-pane-maximized"))
-
-(defun minimize-pane (current-pane)
-  (let ((panes (-> current-pane clog:parent-element children)))
-    (dolist (pane panes)
-      (setf (clog:hiddenp pane) nil)))
-  (clog:remove-class current-pane "inspector-pane-maximized")
-  (clog:add-class current-pane "inspector-pane"))
-
-(defun create-title-bar (pane object)
-  (let ((bar (clog:create-div pane :class "inspector-title-bar"))
-        (tb-view (hv:title-bar object))
-        (ab-view (hv:title-bar-action-buttons object)))
-    (let ((title (clog:create-span bar :class "inspector-title")))
-      (setf (clog:inner-html title) (hv:view-html tb-view))
-      (set-object-references title (hv:view-references tb-view) object))
-    (clog:create-span bar :class "inspector-title-bar-separator")
-    (let ((action (clog:create-span bar
-                                    :class "inspector-title-bar-action-buttons")))
-      (setf (clog:inner-html action) (hv:view-html ab-view))
-      (set-object-references action (hv:view-references ab-view) object))
-    (let ((reload (clog:create-button bar :class "inspector-button"
-                                          :content *icon-refresh*)))
-      (clog:set-on-click reload #'(lambda (obj)
-                                    (declare (ignore obj))
-                                    (refresh-pane pane object))))
-    (let ((maximize (clog:create-button bar :class "inspector-button inspector-maximize-button"
-                                            :content *icon-maximize*)))
-      (clog:set-on-click maximize #'(lambda (obj)
-                                      (declare (ignore obj))
-                                      (maximize-pane pane))))
-    (let ((minimize (clog:create-button bar :class "inspector-button inspector-minimize-button"
-                                            :content *icon-minimize*)))
-      (clog:set-on-click minimize #'(lambda (obj)
-                                      (declare (ignore obj))
-                                      (minimize-pane pane))))
-    (let ((close (clog:create-button bar :class "inspector-button"
-                                         :content *icon-close*)))
-      (clog:set-on-click close #'(lambda (obj)
-                                   (declare (ignore obj))
-                                   (clog:destroy pane))))
-    (clog:set-on-mouse-click bar
-      #'(lambda (obj event)
-          (declare (ignore obj))
-          (when (getf event :alt-key)
-            (unless (getf event :shift-key)
-              (dolist (other-pane (following-siblings pane))
-                (clog:destroy other-pane)))
-            (create-inspector-pane (-> pane clog:parent-element) tb-view))))
-    bar))
-
-(defun create-inspector-tabs (pane views ids)
-  (let ((view-titles (mapcar #'hv:view-title views))
-        (tabs (clog:create-div pane :class "inspector-tabs")))
-    (loop for tab-text in view-titles
-          for id in ids
-          for view in views
-          do (let* ((id-in-closure id)
-                    (view-in-closure view)
-                    (tab-id (symbol-name (gensym "tab")))
-                    (tab (clog:create-button tabs
-                                            :content tab-text
-                                            :html-id tab-id)))
-               (clog:set-on-mouse-click tab
-                 #'(lambda (obj event)
-                     (declare (ignore obj))
-                     (if (getf event :alt-key)
-                         (progn
-                           (unless (getf event :shift-key)
-                             (dolist (other-pane (following-siblings pane))
-                               (clog:destroy other-pane)))
-                           (create-inspector-pane (-> pane clog:parent-element)
-                                                  view-in-closure))
-                         (progn
-                           (activate-tab tabs tab-id)
-                           (activate-view pane ids id-in-closure
-                                          view-in-closure)))))))
-    tabs))
-
-(defun create-inspector-pane (parent object)
-  (let ((pane (clog:create-div parent :class "inspector-pane")))
-    (create-pane-contents pane object 0)))
-
-(defun refresh-pane (pane object)
-  (let ((active 0))
-    (destructuring-bind (title-bar tab-bar body) (children pane)
-      (declare (ignore title-bar) (ignore body))
-      (loop for tab in (children tab-bar)
-            and i from 0
-            when (string= (clog:css-class-name tab) "active")
-            do (setf active i)))
-    (dolist (element (children pane))
-      (clog:destroy element))
-    (create-pane-contents pane object active)))
-
-(defun create-pane-contents (pane object active)
-  (let* ((views (hv:all-views object))
-         (ids (mapcar #'(lambda (x) (declare (ignore x)) (gensym "view"))
-                      views))
-         (title-bar (create-title-bar pane object))
-         (tab-bar (create-inspector-tabs pane views ids))
-         (body (clog:create-div pane :class "inspector-body"))
-         (parent (clog:parent-element pane))
-         (height (- (clog:height pane)
-                    (clog:offset-height title-bar)
-                    (clog:offset-height tab-bar))))
-    (dolist (id ids)
-      (let ((view-element (clog:create-div body
-                                           :html-id id
-                                           :class "inspector-view")))
-               ;; The 10 pixels account for the padding for
-               ;; inspector-view in the CSS. There doesn't seem
-               ;; to be a way to retrieve this value via CLOG.
-               (setf (clog:height view-element) (- height 10))))
-    (activate-tab tab-bar (clog:html-id (nth active (children tab-bar))))
-    (activate-view pane ids (nth active ids) (nth active views))
-    (setf (clog:scroll-left parent)
-          (- (clog:scroll-width parent) (clog:client-width parent)))))
 
 ;;
 ;; CSS
@@ -382,8 +453,8 @@
  (when (typep body 'clog:clog-body)
    (let ((html-document (clog:html-document body)))
      (setf (clog:title html-document) "Inspector")))
- (let ((inspector (clog:create-div body :class "inspector")))
-   (create-inspector-pane inspector object)))
+ (let ((inspector (create-inspector body)))
+   (create-pane inspector object)))
 
 (defun clog-inspect (&key (object hvs:*image*)
                           (clog-obj clog-user:*body*)
