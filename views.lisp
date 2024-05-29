@@ -11,6 +11,9 @@
 (defclass clog-view (hv:view)
   ((create-fn :reader create-fn :initarg :create-fn)))
 
+(defmethod hv:view-references ((view clog-view))
+  nil)
+
 ;;
 ;; Create a view element in the DOM
 ;;

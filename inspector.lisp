@@ -23,6 +23,15 @@
 (defgeneric minimize-pane (inspector pane))
 (defgeneric maximize-pane (inspector pane))
 
+(defmethod hv:text-representation ((inspector inspector))
+  (format nil "Inspector with ~d panes" (fset:size (inspector-panes inspector))))
+
+(hv:defview panes (inspector inspector)
+  (-<> inspector
+       inspector-panes
+       (fset:convert 'list <>)
+       (hv:list-view :title "Panes" :priority 1)))
+
 ;;
 ;; Pane class
 ;;
@@ -30,6 +39,8 @@
 (defclass pane ()
   ((inspector :reader inspector :initarg :inspector)
    (object :accessor pane-object :initarg :object)
+   (title-bar :accessor pane-title-bar)
+   (action-buttons :accessor pane-action-buttons)
    (views :accessor pane-views :initform (fset:empty-seq))
    (active-view :accessor pane-active-view :initform 0)
    (clog-obj :accessor clog-obj)
@@ -40,6 +51,31 @@
 (defgeneric maximize (pane))
 (defgeneric refresh (pane))
 (defgeneric select-view (pane view-index))
+
+(defmethod hv:text-representation ((pane pane))
+  (format nil "Pane: ~a" (hv:text-representation (pane-object pane))))
+
+(hv:defview title-bar (pane pane)
+  (with-slots (title-bar action-buttons) pane
+    (hv:lazy-html-view :title "Title bar" :priority 1
+      (hv:html
+        (:h4 "Title")
+        (:div :id (hv:inspect-id title-bar)
+              (cl-who:htm
+               (:span :class "inspector-inspect"
+                      (cl-who:str (hv:view-html title-bar)))))
+        (let ((ab-html (hv:view-html action-buttons)))
+          (when (> (length ab-html) 0)
+            (cl-who:htm
+             (:h4 "Action buttons")
+             (:div :id (hv:inspect-id action-buttons)
+                   (:span :class "inspector-inspect"
+                      (cl-who:str ab-html))))))))))
+
+(hv:defview views (pane pane)
+  (-> pane
+      pane-views
+      (hv:list-view :title "Views" :priority 2)))
 
 ;;
 ;; Methods for inspector operations
@@ -99,7 +135,9 @@
     pane))
 
 (defun load-views (pane)
-  (with-slots (object views tab-ids view-ids) pane
+  (with-slots (object title-bar action-buttons views tab-ids view-ids) pane
+    (setf title-bar (hv:title-bar object))
+    (setf action-buttons (hv:title-bar-action-buttons object))
     (setf views (hv:all-views object))
     (setf tab-ids (mapcar #'(lambda (x)
                               (declare (ignore x))
@@ -165,18 +203,16 @@
             (- (clog:scroll-width parent) (clog:client-width parent))))))
 
 (defun create-title-bar (pane)
-  (with-slots (clog-obj object inspector) pane
-    (let ((bar (clog:create-div clog-obj :class "inspector-title-bar"))
-          (tb-view (hv:title-bar object))
-          (ab-view (hv:title-bar-action-buttons object)))
+  (with-slots (clog-obj object inspector title-bar action-buttons) pane
+    (let ((bar (clog:create-div clog-obj :class "inspector-title-bar")))
       (let ((title (clog:create-span bar :class "inspector-title")))
-        (setf (clog:inner-html title) (hv:view-html tb-view))
-        (set-object-references pane title (hv:view-references tb-view)))
+        (setf (clog:inner-html title) (hv:view-html title-bar))
+        (set-object-references pane title (hv:view-references title-bar)))
       (clog:create-span bar :class "inspector-title-bar-separator")
       (let ((action (clog:create-span bar
                                       :class "inspector-title-bar-action-buttons")))
-        (setf (clog:inner-html action) (hv:view-html ab-view))
-        (set-object-references pane action (hv:view-references ab-view)))
+        (setf (clog:inner-html action) (hv:view-html action-buttons))
+        (set-object-references pane action (hv:view-references action-buttons)))
       (create-title-bar-button bar *icon-refresh* (hv:thunk (refresh pane)))
       (create-title-bar-button bar *icon-maximize* (hv:thunk (maximize pane))
                                :classes "inspector-button inspector-maximize-button")
@@ -189,7 +225,7 @@
                                    (when (getf event :alt-key)
                                      (unless (getf event :shift-key)
                                        (close-panes-after inspector pane))
-                                     (create-pane inspector tb-view))))
+                                     (create-pane inspector pane))))
       bar)))
 
 (defun create-title-bar-button (bar content thunk &key (classes "inspector-button"))
