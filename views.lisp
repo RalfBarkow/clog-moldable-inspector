@@ -127,3 +127,31 @@
     (when input
       (loop for i from 1 to character-offset
             count (eql #\Newline (read-char input nil nil))))))
+
+;;
+;; Views on the clog-obj hierarchy
+;;
+
+(defmethod hv:text-representation ((element clog:clog-element))
+  (format nil "~a id=~a"
+          (-> element clog:html-tag str:downcase)
+          (clog:html-id element)))
+
+(hv:defview tree (element clog:clog-element)
+  (hv:lazy-html-view :title "Tree" :priority 1
+    (hv:html
+      (when-let (parent (clog:parent element))
+        (cl-who:htm
+          (:h4 "Parent")
+          (hv:object-ref parent)))
+      (let ((first (clog:first-child element)))
+        (unless (string= (clog:html-id first) "undefined")
+          (cl-who:htm
+            (:h4 "Children")
+            (hv:html-table (child-elements element))))))))
+
+(hv:defview html (element clog:clog-element)
+  (hv:lazy-html-view :title "HTML" :priority 5
+    (hv:html
+      (:code
+       (:pre (cl-who:esc (clog:outer-html element)))))))

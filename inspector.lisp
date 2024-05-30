@@ -155,11 +155,16 @@
   (maximize-pane (inspector pane) pane))
 
 (defmethod refresh ((pane pane))
-  (dolist (element (children (clog-obj pane)))
+  (dolist (element (child-elements (clog-obj pane)))
     (clog:destroy element))
   (load-views pane)
   (create-dom pane)
   (select-view pane (pane-active-view pane)))
+
+(defun child-elements (element)
+  (loop for child = (clog:first-child element) then (clog:next-sibling child)
+        until (string= (clog:html-id child) "undefined")
+        collect child))
 
 (defmethod select-view ((pane pane) view-index)
   (with-slots (clog-obj views tab-ids view-ids active-view) pane
@@ -174,7 +179,7 @@
                (setf (clog:hiddenp (clog:attach-as-child clog-obj view-id))
                      (not active?))))
     (let ((view-element (clog:attach-as-child clog-obj (nth view-index view-ids))))
-      (unless (children view-element)
+      (when (string= (-> view-element clog:first-child clog:html-id) "undefined")
         (create-view-element pane view-element (nth view-index views))))
     (setf active-view view-index)))
 
@@ -293,11 +298,6 @@
                             (create-pane inspector target))
                           (when (hv:eval-thunk target)
                             (refresh pane))))))))))))
-
-(defun children (element)
-  (loop for child = (clog:first-child element) then (clog:next-sibling child)
-        until (string= (clog:html-id child) "undefined")
-        collect child))
 
 ;;
 ;; CSS
