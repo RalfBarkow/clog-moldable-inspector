@@ -61,21 +61,28 @@
       (hv:html
         (:h4 "Title")
         (:div :id (hv:inspect-id title-bar)
-              (cl-who:htm
-               (:span :class "inspector-inspect"
-                      (cl-who:str (hv:view-html title-bar)))))
+              (:span :class "inspector-inspect"
+                     (cl-who:str (hv:view-html title-bar))))
         (let ((ab-html (hv:view-html action-buttons)))
           (when (> (length ab-html) 0)
-            (cl-who:htm
+            (hv:html
              (:h4 "Action buttons")
              (:div :id (hv:inspect-id action-buttons)
                    (:span :class "inspector-inspect"
                       (cl-who:str ab-html))))))))))
 
 (hv:defview views (pane pane)
-  (-> pane
-      pane-views
-      (hv:list-view :title "Views" :priority 2)))
+  (let ((views (-> pane pane-views))
+        (view-elements (-> pane clog-obj child-elements third child-elements)))
+    (hv:lazy-html-view :title "Views" :priority 2
+      (hv:html
+        (:table :class "inspector-table"
+                (:tr (:th "View") (:th "DOM element"))
+                (loop for v in views
+                      for ve in view-elements
+                      do (hv:html
+                           (:tr (:td (hv:object-ref v))
+                                (:td (hv:object-ref ve))))))))))
 
 ;;
 ;; Methods for inspector operations
