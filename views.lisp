@@ -145,7 +145,8 @@
           (:h4 "Parent")
           (hv:object-ref parent)))
       (let ((first (clog:first-child element)))
-        (unless (string= (clog:html-id first) "undefined")
+        (unless (or (string= (clog:html-id first) "undefined")
+                    (string= (clog:html-tag first) "undefined"))
           (cl-who:htm
             (:h4 "Children")
             (hv:html-table (child-elements element))))))))
@@ -154,4 +155,17 @@
   (hv:lazy-html-view :title "HTML" :priority 5
     (hv:html
       (:code
-       (:pre (cl-who:esc (clog:outer-html element)))))))
+       (:pre (cl-who:esc (or (clog:outer-html element) "")))))))
+
+(hv:defview html-sexp (element clog:clog-element)
+  (hv:lazy-html-view :title "HTML/sexp" :priority 6
+    (hv:html
+      (:code
+       (:pre (cl-who:esc (with-output-to-string (s)
+                           (-> element
+                               clog:outer-html
+                               (or "")
+                               plump:parse
+                               plump-sexp:serialize
+                               cdr
+                               (pprint s)))))))))
