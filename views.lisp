@@ -48,7 +48,10 @@
     (setf (clog-ace:font-size ace-element) 14)
     (setf (clog-ace:text-value ace-element)
           (alexandria:read-file-into-string pathname))
-    (setf (clog-ace:mode ace-element) (str:concat "ace/mode/" ace-mode))
+    (setf (clog-ace:mode ace-element)
+          (if ace-mode
+              (str:concat "ace/mode/" ace-mode)
+              (clog-ace:get-mode-from-extension ace-element pathname)))
     (setf (clog-ace:read-only-p ace-element) t)))
 
 (defmethod hvs:file-content ((type (eql :lisp)) pathname)
@@ -62,6 +65,15 @@
 
 (defmethod hvs:file-content ((type (eql :txt)) pathname)
   (text-view pathname "text"))
+
+(defmethod hvs:file-content ((type (eql :html)) pathname)
+  (text-view pathname "html"))
+
+(defmethod hvs:file-content ((type (eql :js)) pathname)
+  (text-view pathname "javascript"))
+
+(defmethod hvs:file-content ((type (eql :css)) pathname)
+  (text-view pathname "css"))
 
 ;;
 ;; Source code view in ACE
