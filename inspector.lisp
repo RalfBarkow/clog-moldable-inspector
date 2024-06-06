@@ -280,31 +280,40 @@
 
 (defun set-object-references (pane element references)
   (with-slots (object inspector clog-obj) pane
-    (let* ((parent-of-current-pane (-> clog-obj clog:parent-element)))
-      (dolist (ref references)
-        (let ((target (cdr ref))
-              (ref-element (clog:attach-as-child element (car ref)))
-              (ref-type (first (str:split "-" (car ref)))))
-          (cond ((string= ref-type "inspect")
-                 (clog:set-on-mouse-click
-                  ref-element
-                  #'(lambda (obj event)
-                      (declare (ignore obj))
-                      (unless (getf event :shift-key)
-                        (close-panes-after inspector pane))
-                      (create-pane inspector target))))
-                ((string= ref-type "action")
-                 (clog:set-on-mouse-click
-                  ref-element
-                  #'(lambda (obj event)
-                      (declare (ignore obj))
-                      (if (getf event :alt-key)
-                          (progn
-                            (unless (getf event :shift-key)
-                              (close-panes-after inspector pane))
-                            (create-pane inspector target))
-                          (when (hv:eval-thunk target)
-                            (refresh pane))))))))))))
+    (dolist (ref references)
+      (let ((target (cdr ref))
+            (ref-element (clog:attach-as-child element (car ref)))
+            (ref-type (first (str:split "-" (car ref)))))
+        (cond ((string= ref-type "inspect")
+               (clog:set-on-mouse-click
+                ref-element
+                #'(lambda (obj event)
+                    (declare (ignore obj))
+                    (unless (getf event :shift-key)
+                      (close-panes-after inspector pane))
+                    (create-pane inspector target))))
+              ((string= ref-type "action")
+               (clog:set-on-mouse-click
+                ref-element
+                #'(lambda (obj event)
+                    (declare (ignore obj))
+                    (if (getf event :alt-key)
+                        (progn
+                          (unless (getf event :shift-key)
+                            (close-panes-after inspector pane))
+                          (create-pane inspector target))
+                        (when (hv:eval-thunk target)
+                          (refresh pane))))))
+              ((string= ref-type "eval")
+               (clog:set-on-mouse-click
+                ref-element
+                #'(lambda (obj event)
+                    (declare (ignore obj))
+                    (unless (getf event :shift-key)
+                      (close-panes-after inspector pane))
+                    (if (getf event :alt-key)
+                        (create-pane inspector target)
+                        (create-pane inspector (hv:eval-thunk target)))))))))))
 
 ;;
 ;; CSS
