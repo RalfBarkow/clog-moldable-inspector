@@ -12,3 +12,10 @@
 (clog-tools:add-inspector "Moldable Inspector"
                           (lambda (symbol title value clog-obj)
                             (clog-inspect :object symbol :clog-obj clog-obj)))
+
+(clog-tools:add-file-extension "Moldable Inspector"
+                               (lambda (file dir project clog-obj)
+                                 (when file
+                                   (clog-inspect :object file :clog-obj clog-obj))
+                                 (when dir
+                                   (clog-inspect :object dir :clog-obj clog-obj))))

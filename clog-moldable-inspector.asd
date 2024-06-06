@@ -22,6 +22,8 @@
                (:file "inspector")
                (:file "views")
                (:file "playground")))
-(asdf/parse-defsystem:defsystem #:clog-moldable-inspector/tools
-  :depends-on (#:clog-moldable-inspector #:clog/tools)
+
+(asdf:defsystem #:clog-moldable-inspector/tools
+  :depends-on (#:clog-moldable-inspector
+               #:clog/tools)
   :components ((:file "builder-install")))
