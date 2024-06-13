@@ -43,6 +43,7 @@
    (action-buttons :accessor pane-action-buttons)
    (views :accessor pane-views :initform (fset:empty-seq))
    (active-view :accessor pane-active-view :initform 0)
+   (maximized? :accessor pane-maximized? :initform nil)
    (clog-obj :accessor clog-obj)
    (tab-ids :accessor pane-tab-ids)
    (view-ids :accessor pane-view-ids)))
@@ -130,6 +131,9 @@
 ;;
 
 (defun create-pane (inspector object)
+  (with-slots (panes) inspector
+    (fset:do-seq (some-pane panes)
+      (minimize some-pane)))
   (let ((pane (make-instance 'pane
                              :inspector inspector
                              :object object)))
@@ -156,10 +160,14 @@
                            views))))
 
 (defmethod minimize ((pane pane))
-  (minimize-pane (inspector pane) pane))
+  (when (pane-maximized? pane)
+    (minimize-pane (inspector pane) pane)
+    (setf (pane-maximized? pane) nil)))
 
 (defmethod maximize ((pane pane))
-  (maximize-pane (inspector pane) pane))
+  (unless (pane-maximized? pane)
+    (maximize-pane (inspector pane) pane)
+    (setf (pane-maximized? pane) t)))
 
 (defmethod refresh ((pane pane))
   (dolist (element (child-elements (clog-obj pane)))
