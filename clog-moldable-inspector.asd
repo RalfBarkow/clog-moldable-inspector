@@ -21,7 +21,8 @@
                (:file "utilities")
                (:file "inspector")
                (:file "views")
-               (:file "playground")))
+               (:file "playground")
+               (:file "tutorial")))
 
 (asdf:defsystem #:clog-moldable-inspector/tools
   :depends-on (#:clog-moldable-inspector
