@@ -452,6 +452,12 @@
 .inspector-inspect:hover {
   background-color: #ddd;
 }
+.inspector-inspect.inspector-highlight {
+  background-color: #f0f0f0f0;
+}
+.inspector-inspect.inspector-highlight:hover {
+  background-color: #ddd;
+}
 .inspector-table {
   white-space: nowrap;
 }
