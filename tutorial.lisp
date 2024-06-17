@@ -103,3 +103,31 @@ but also its HTML code."))
 textual representation, and the three buttons) to inspect the pane object.
 This provides access to the title bar, the views, and the CLOG proxy object
 for the DOM element representing the pane.")))))
+
+(hv:defview views (object tutorial)
+  (hv:lazy-html-view :title "Views" :priority 3
+    (hv:html
+      (:h4 (hv:esc "Standard views"))
+      (:p (hv:esc "All standard objects (i.e. all except GUI objects) have four
+standard views."))
+      (:p (:b (hv:esc "Slots")) (hv:esc " shows the slots of the object with
+their values."))
+      (:p (:b (hv:esc "Print")) (hv:esc " shows the object's print representation,
+as defined by the generic function ")
+          (hv:object-ref #'cl:print-object :highlight t)
+          (hv:esc "."))
+      (:p (:b (hv:esc "Operations")) (hv:esc " shows all generic functions in
+the image that have a specialized for the object's class or one of its
+superclasses, and which can be called with a single argument. The functions
+are grouped by package name. You can click on the function name to inspect the
+method for the object's class. You can also click on the triangle on the left
+to run the method and inspect its return value."))
+      (:p (:b (hv:esc "Playground")) (hv:esc " shows a text editor in which you
+can enter Lisp code. When you click on the \"Eval\" button, the code is run and
+its return value is inspected. The code is run with ")
+          (hv:object-ref 'cl:*package* :highlight t)
+          (hv:esc " set to a special package that imports all definitions from ")
+          (hv:object-ref (find-package'common-lisp) :highlight t)
+          (hv:esc " and from the package to which the object's class belongs."))
+      (:h4 (hv:esc "Custom views"))
+      (:p (hv:esc "")))))
