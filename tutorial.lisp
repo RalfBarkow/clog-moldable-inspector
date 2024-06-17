@@ -38,9 +38,16 @@ one tab. By clicking on a tab, you switch to a different view."))
       (:p (hv:esc "A view consists of HTML code with embedded references
 (to other objects) and action buttons. For the details, see \"Defining views\""))
       (:h4 (hv:esc "Basic usage"))
-      (:p (hv:esc "To open an inspector, use the function ")
+      (:p (hv:esc "To open an inspector, call the function ")
           (:ul (:li (hv:object-ref #'clog-inspect :highlight t)))
-          (hv:esc "Click on the function name to see the function!"))
+          (hv:esc "and give it the object to inspect as keyword argument ")
+          (:code (hv:esc ":object")) (hv:esc ". Without that argument, you get ")
+          (hv:object-ref hvs:*image*
+                         :display #'(lambda (_) "an inspector")
+                         :highlight t)
+          (hv:esc " showing the systems, packages, and features present in your
+image."))
+      (:p (hv:esc "Click on the function name above to inspect the function!"))
       (:p (hv:esc "If you use the inspector often, it is worth defining a shortcut in your default workspace package. Here is mine:")
           (:pre (:code "
 (defun inspect (object)
@@ -49,3 +56,50 @@ one tab. By clicking on a tab, you switch to a different view."))
       (:ul (:li (hv:object-ref #'clog-inspect-package :highlight t))
            (:li (hv:object-ref #'clog-inspect-system :highlight t))
            (:li (hv:object-ref #'clog-inspect-class :highlight t))))))
+
+(hv:defview interface (object tutorial)
+  (hv:lazy-html-view :title "Interface" :priority 2
+    (hv:html
+      (:h4 (hv:esc "Navigation"))
+      (:p (hv:esc "Each pane of the inspector shows all the views for one object.
+There are two kinds of objects: GUI objects, and standard objects."))
+      (:p (hv:esc "GUI objects exist only as a support for inspector panes.
+This tutorial is an example. The title bar for GUI objects shows just a title."))
+      (:p (hv:esc "The title bar for standars objects shows the object's class
+in italics, followed by a textual representation that is customizable. You
+can click on the class name to inspect the class, and click on the textual
+representation to open a second pane for the same object."))
+      (:p (hv:esc "There are three buttons on the right-hand side of the
+title bar:"))
+      (:table :class "inspector-table"
+              (:tr
+               (:td (hv:str *icon-refresh*))
+               (:td (hv:esc "redraws the pane.")))
+              (:tr
+               (:td )
+               (:td (hv:esc "Use it when the object has
+changed, or after modifying one of its views.")))
+              (:tr
+               (:td (hv:str *icon-maximize*))
+               (:td (hv:esc "expands the pane to full width.")))
+              (:tr
+               (:td )
+               (:td (hv:esc "The button then turns into")
+                    (hv:str *icon-maximize*)
+                    (hv:esc "for reducing the pane to its standard size.")))
+              (:tr
+               (:td (hv:str *icon-close*))
+               (:td (hv:esc "closes the pane."))))
+      (:p (hv:esc "Below the title bar, a tab bar shows one tab for each view.
+Click on any tab to display its view."))
+      (:p (hv:esc "When you click on an object to inspect it in a new pane,
+by default the new pane replaces all the panes to the right. Use shift-click
+to keep all panes, and add the new one to the right."))
+      (:h4 (hv:esc "Introspection"))
+      (:p (hv:esc "Alt-click on a view tab inspects the view itself. You
+will see in particular the source code of the method that generated the view,
+but also its HTML code."))
+      (:p (hv:esc "Alt-click on the title bar (outside of the class name, the
+textual representation, and the three buttons) to inspect the pane object.
+This provides access to the title bar, the views, and the CLOG proxy object
+for the DOM element representing the pane.")))))
