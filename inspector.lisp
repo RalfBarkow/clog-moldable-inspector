@@ -330,9 +330,13 @@
 
 (defun get-input-fn (clog-obj)
   #'(lambda (html-id)
-      (clog:value
-       (clog:attach-as-child clog-obj html-id
-                             :clog-type 'clog:clog-form-element))))
+      (let* ((element (clog:attach-as-child clog-obj html-id
+                                            :clog-type 'clog:clog-form-element))
+             (type (clog:attribute element "type")))
+        (cond
+          ((string= type "checkbox") (clog:property element "checked"))
+          ((string= type "radio") (clog:property element "checked"))
+          (t (clog:value element))))))
 
 ;;
 ;; CSS

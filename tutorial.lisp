@@ -156,50 +156,55 @@ in the code run by action and eval buttons. Here are some examples.")
         (:br)
         (:br)
         (:div
-         (hv:esc "Text: ")
+         (:label :for a-text (hv:esc "Text: "))
          (:input :type "text" :id a-text)
          (hv:eval-button "Get value" (hv:thunk (hv:get-input a-text))))
         (:br)
         (:div
-         (hv:esc "Number: ")
+         (:label :for a-number (hv:esc "Number: "))
          (:input :type "number" :id a-number)
          (hv:eval-button "Get value" (hv:thunk (hv:get-input a-number))))
         (:br)
         (:div
-         (hv:esc "Range: ")
-         (:input :type "range" :id a-number
+         (:label :for a-range (hv:esc "Range: "))
+         (:input :type "range" :id a-range
                  :min 1 :max 10)
          (hv:eval-button "Get value" (hv:thunk (hv:get-input a-range))))
         (:br)
         (:div
-         (hv:esc "E-Mail: ")
+         (:label :for an-email (hv:esc "E-Mail: "))
          (:input :type "email" :id an-email)
          (hv:eval-button "Get value" (hv:thunk (hv:get-input an-email))))
         (:br)
         (:div
-         (hv:esc "Password: ")
+         (:label :for a-password (hv:esc "Password: "))
          (:input :type "password" :id a-password)
          (hv:eval-button "Get value" (hv:thunk (hv:get-input a-password))))
         (:br)
         (:div
-         (hv:esc "Date: ")
+         (:label :for a-date (hv:esc "Date: "))
          (:input :type "date" :id a-date)
          (hv:eval-button "Get value" (hv:thunk (hv:get-input a-date))))
         (:br)
         (:div
-         (hv:esc "Date/time: ")
+         (:label :for a-datetime (hv:esc "Date/time: "))
          (:input :type "datetime-local" :id a-datetime)
          (hv:eval-button "Get value" (hv:thunk (hv:get-input a-datetime))))
+        (:br)
+        (:div
+         (:label :for a-color (hv:esc "Color: "))
+         (:input :type "color" :id a-color)
+         (hv:eval-button "Get value" (hv:thunk (hv:get-input a-color))))
         (:br)
         (:div
          (:fieldset
           (:legend (hv:esc "Select your choices:"))
           (:div
            (:input :type "checkbox" :id checkbox1)
-           (hv:esc "One"))
+           (:label :for checkbox1 (hv:esc "One")))
           (:div
            (:input :type "checkbox" :id checkbox2)
-           (hv:esc "Two")))
+           (:label :for checkbox2 (hv:esc "Teo"))))
          (:div
           (hv:eval-button "Get values" (hv:thunk (list (hv:get-input checkbox1)
                                                        (hv:get-input checkbox2))))))
@@ -209,17 +214,10 @@ in the code run by action and eval buttons. Here are some examples.")
           (:legend (hv:esc "Make your choice:"))
           (:div
            (:input :type "radio" :id radio1 :name "choice")
-           (hv:esc "One"))
+           (:label :for radio1 (hv:esc "One")))
           (:div
            (:input :type "radio" :id radio2 :name "choice")
-           (hv:esc "Two")))
+           (:label :for radio2 (hv:esc "Two"))))
          (:div
           (hv:eval-button "Get values" (hv:thunk (list (hv:get-input radio1)
-                                                       (hv:get-input radio2))))))        (:br)
-        (:div
-         (hv:esc "Color: ")
-         (:input :type "color" :id a-number)
-         (hv:eval-button "Get value" (hv:thunk (hv:get-input a-color))))
-
-
-))))
+                                                       (hv:get-input radio2))))))))))
