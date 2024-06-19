@@ -131,3 +131,95 @@ its return value is inspected. The code is run with ")
           (hv:esc " and from the package to which the object's class belongs."))
       (:h4 (hv:esc "Custom views"))
       (:p (hv:esc "")))))
+
+
+(defun input-value (html-id)
+  (clog:value))
+
+(hv:defview forms (object tutorial)
+  (hv:lazy-html-view :title "Forms" :priority 25
+    (let ((a-text (hv:input-id))
+          (a-number (hv:input-id))
+          (a-range (hv:input-id))
+          (a-date (hv:input-id))
+          (a-datetime (hv:input-id))
+          (an-email (hv:input-id))
+          (a-password (hv:input-id))
+          (checkbox1 (hv:input-id))
+          (checkbox2 (hv:input-id))
+          (radio1 (hv:input-id))
+          (radio2 (hv:input-id))
+          (a-color (hv:input-id)))
+      (hv:html
+        (hv:esc "You can use input elements in views, and retrieve their values
+in the code run by action and eval buttons. Here are some examples.")
+        (:br)
+        (:br)
+        (:div
+         (hv:esc "Text: ")
+         (:input :type "text" :id a-text)
+         (hv:eval-button "Get value" (hv:thunk (hv:get-input a-text))))
+        (:br)
+        (:div
+         (hv:esc "Number: ")
+         (:input :type "number" :id a-number)
+         (hv:eval-button "Get value" (hv:thunk (hv:get-input a-number))))
+        (:br)
+        (:div
+         (hv:esc "Range: ")
+         (:input :type "range" :id a-number
+                 :min 1 :max 10)
+         (hv:eval-button "Get value" (hv:thunk (hv:get-input a-range))))
+        (:br)
+        (:div
+         (hv:esc "E-Mail: ")
+         (:input :type "email" :id an-email)
+         (hv:eval-button "Get value" (hv:thunk (hv:get-input an-email))))
+        (:br)
+        (:div
+         (hv:esc "Password: ")
+         (:input :type "password" :id a-password)
+         (hv:eval-button "Get value" (hv:thunk (hv:get-input a-password))))
+        (:br)
+        (:div
+         (hv:esc "Date: ")
+         (:input :type "date" :id a-date)
+         (hv:eval-button "Get value" (hv:thunk (hv:get-input a-date))))
+        (:br)
+        (:div
+         (hv:esc "Date/time: ")
+         (:input :type "datetime-local" :id a-datetime)
+         (hv:eval-button "Get value" (hv:thunk (hv:get-input a-datetime))))
+        (:br)
+        (:div
+         (:fieldset
+          (:legend (hv:esc "Select your choices:"))
+          (:div
+           (:input :type "checkbox" :id checkbox1)
+           (hv:esc "One"))
+          (:div
+           (:input :type "checkbox" :id checkbox2)
+           (hv:esc "Two")))
+         (:div
+          (hv:eval-button "Get values" (hv:thunk (list (hv:get-input checkbox1)
+                                                       (hv:get-input checkbox2))))))
+        (:br)
+        (:div
+         (:fieldset
+          (:legend (hv:esc "Make your choice:"))
+          (:div
+           (:input :type "radio" :id radio1 :name "choice")
+           (hv:esc "One"))
+          (:div
+           (:input :type "radio" :id radio2 :name "choice")
+           (hv:esc "Two")))
+         (:div
+          (hv:eval-button "Get values" (hv:thunk (list (hv:get-input radio1)
+                                                       (hv:get-input radio2))))))        (:br)
+        (:div
+         (hv:esc "Color: ")
+         (:input :type "color" :id a-number)
+         (hv:eval-button "Get value" (hv:thunk (hv:get-input a-color))))
+
+
+))))

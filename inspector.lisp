@@ -310,7 +310,9 @@
                           (unless (getf event :shift-key)
                             (close-panes-after inspector pane))
                           (create-pane inspector target))
-                        (when (hv:eval-thunk target)
+                        (when (let ((hv:*get-input-fn*
+                                      (get-input clog-obj)))
+                                (hv:eval-thunk target))
                           (refresh pane))))))
               ((string= ref-type "eval")
                (clog:set-on-mouse-click
@@ -321,7 +323,16 @@
                       (close-panes-after inspector pane))
                     (if (getf event :alt-key)
                         (create-pane inspector target)
-                        (create-pane inspector (hv:eval-thunk target)))))))))))
+                        (create-pane inspector
+                                     (let ((hv:*get-input-fn*
+                                             (get-input-fn clog-obj)))
+                                       (hv:eval-thunk target))))))))))))
+
+(defun get-input-fn (clog-obj)
+  #'(lambda (html-id)
+      (clog:value
+       (clog:attach-as-child clog-obj html-id
+                             :clog-type 'clog:clog-form-element))))
 
 ;;
 ;; CSS
