@@ -12,49 +12,14 @@ You can install `clog-moldable-inspector` from [Ultralisp](http://ultralisp.org/
   - [clog-ace](https://github.com/rabbibotton/clog/), which you should get directly from GitHub because the inspector depends on recent additions to it.
  - [html-inspector-views](https://codeberg.org/khinsen/html-inspector-views), which defines the (small) infrastructure for defining views and also most of the views used by the inspector. Separate systems and packages for view definitions avoid making clog-moldable-inspector and thus clog dependencies of every piece of code that implements custom views.
 
-
 ## Usage
 
 ```
 (asdf:load-system :clog-moldable-inspector)
-(clog-moldable-inspector:clog-inspect :object 42)
+(clog-moldable-inspector:tutorial)
 ```
 
-You can replace `42` by any Lisp object of course. That's the point of an inspector.
-
-A good first exploration is inspecting a pathname corresponding to a directory on your computer:
-```
-(clog-moldable-inspector:clog-inspect
-   :object (merge-pathnames #p"common-lisp/clog-moldable-inspector/"
-                            (user-homedir-pathname)))
-```
-
-Then click on a filename:
-
-<img src="screenshot-2.png" height="600" />
-
-The inspector acts a bit like a file manager, showing directories and file contents. It does this via specific *views* that are defined on objects of class `pathname`. You can add such views yourself, for your own objects or for any other objects you care about. The basic idea of moldable development is to create context-specific views for your objects as early as possible in the development cycle.
-
-The following screenshot shows where you can click to continue the inspection of an object:
-
-<img src="screenshot-1.png" height="600" />
-
-Finally, a few conviences. You can do
-```
-(clog-moldable-inspector:clog-inspect)
-```
-without any argument to inspect the current state of your Common Lisp image, for browsing systems and packages. There are also a few convenient shorthands for this:
-```
-(clog-moldable-inspector:clog-inspect-system :clog)
-(clog-moldable-inspector:clog-inspect-package :cl)
-(clog-moldable-inspector:clog-inspect-class 'clog:clog-element)
-```
-`clog-inspect-package` with no argument inspects `*package*`.
-
-If [Quicklisp](https://www.quicklisp.org/) has been loaded into your image before clog-moldable-inspector, you browse the releases and systems of your Quicklisp distributions via
-```
-(clog-moldable-inspector:clog-inspect html-inspector-views:*quicklisp*)
-```
+<img src="screenshot-tutorial.png" height="600" />
 
 ## Examples of view definitions
 
@@ -64,7 +29,7 @@ My [malleable-message-manager](https://codeberg.org/khinsen/malleable-message-ma
 
 ## License
 
-GPL 3.0
+BSD
 
 ## Acknowledgment
 
