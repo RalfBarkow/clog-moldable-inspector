@@ -158,6 +158,28 @@ packages that you use."))
                       (hv:esc ", whose views provide a GUI layer on top of
 the Quicklisp API.")))))
 
+(hv:defview actions (object tutorial)
+  (hv:lazy-html-view :title "Actions" :priority 4
+    (hv:html
+      (:h4 (hv:esc "Action buttons"))
+      (:p (hv:esc "You can put action buttons anywhere in a view.
+An action button has a thunk attached to it that is executed when
+the button is clicked. If the thunk returns non-nil, the inspector
+pane is refreshed after the action. This is intended for actions that
+change the object and thus invalidate its views."))
+      (:p (hv:esc "Action buttons can also be added to a pane's title bar,
+by specializing the generic function ")
+          (hv:object-ref #'hv:title-bar-action-buttons :highlight t)
+          (hv:esc ". An example is the \"copy\" button on pathnames,
+which copies the pathname to the system clipboard. Check it out here: ")
+          (hv:object-ref (user-homedir-pathname) :highlight t))
+      (:p (hv:esc "By alt-clicking an action button, you can inspect the
+thunk that represents the action. Try it on the \"copy\" button!"))
+      (:h4 (hv:esc "Eval buttons"))
+      (:p (hv:esc "Eval buttons differ from action buttons in one respect:
+the return value of the action thunk is inspected in a new pane. The
+arrow buttons in each object's \"Operations\" view are good examples.")))))
+
 (hv:defview forms (object tutorial)
   (hv:lazy-html-view :title "Forms" :priority 25
     (let ((a-text (hv:input-id))
