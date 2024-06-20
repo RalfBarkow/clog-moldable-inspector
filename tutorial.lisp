@@ -127,14 +127,36 @@ can enter Lisp code. When you click on the \"Eval\" button, the code is run and
 its return value is inspected. The code is run with ")
           (hv:object-ref 'cl:*package* :highlight t)
           (hv:esc " set to a special package that imports all definitions from ")
-          (hv:object-ref (find-package'common-lisp) :highlight t)
+          (hv:object-ref (find-package 'common-lisp) :highlight t)
           (hv:esc " and from the package to which the object's class belongs."))
       (:h4 (hv:esc "Custom views"))
-      (:p (hv:esc "")))))
-
-
-(defun input-value (html-id)
-  (clog:value))
+      (:p (hv:esc "Non-standard views are defined for each class (and,
+implicitly, its subclasses), via a ")
+          (:code (hv:esc "defview"))
+          (hv:esc " form. This is a thin wrapper around ")
+          (:code (hv:esc "defgeneric"))
+          (hv:esc "/")
+          (:code (hv:esc "defmethod"))
+          (hv:esc " whose main role is to add the generic function to a global
+registry of view-generating functions. When an inspector pane is created,
+all known view generators are called on the object to be inspected, and
+those that return a ")
+          (hv:object-ref (find-class 'hv:html-view) :highlight t)
+          (hv:esc " object (rather than ")
+          (hv:object-ref nil  :highlight t)
+          (hv:esc ") are added to the pane, sorted by priority."))
+      (:p (hv:esc "There are many views for classes that are part of the
+Common Lisp standard, such as numbers, strings, functions, pathnames, etc.
+You can add views for your own classes, but also for classes from other
+packages that you use."))
+      #+quicklisp (:p (hv:esc "There is also a GUI object representing ")
+                      (hv:object-ref hvs:*quicklisp*
+                                     :display #'(lambda (_)
+                                                  (declare (ignore _))
+                                                  "Quicklisp")
+                                     :highlight t)
+                      (hv:esc ", whose views provide a GUI layer on top of
+the Quicklisp API.")))))
 
 (hv:defview forms (object tutorial)
   (hv:lazy-html-view :title "Forms" :priority 25
@@ -154,7 +176,7 @@ its return value is inspected. The code is run with ")
           (a-select (hv:input-id)))
       (hv:html
         (hv:esc "You can use input elements in views, and retrieve their values
-in the code run by action and eval buttons. Here are some examples.")
+in the code run by action and eval buttons. Here are some examples. Alt-click the view name to see the source code!")
         (:br)
         (:br)
         (:div
