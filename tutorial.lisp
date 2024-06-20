@@ -149,7 +149,8 @@ its return value is inspected. The code is run with ")
           (checkbox2 (hv:input-id))
           (radio1 (hv:input-id))
           (radio2 (hv:input-id))
-          (a-color (hv:input-id)))
+          (a-color (hv:input-id))
+          (a-select (hv:input-id)))
       (hv:html
         (hv:esc "You can use input elements in views, and retrieve their values
 in the code run by action and eval buttons. Here are some examples.")
@@ -220,4 +221,13 @@ in the code run by action and eval buttons. Here are some examples.")
            (:label :for radio2 (hv:esc "Two"))))
          (:div
           (hv:eval-button "Get values" (hv:thunk (list (hv:get-input radio1)
-                                                       (hv:get-input radio2))))))))))
+                                                       (hv:get-input radio2))))))
+                (:br)
+        (:div
+         (:label :for a-select (hv:esc "Make your choice: "))
+         (:select :id a-select
+                  (:option :value "" (hv:esc "Choose an option"))
+                  (:option :value "one" (hv:esc "one"))
+                  (:option :value "two" (hv:esc "two")))
+         (:div
+          (hv:eval-button "Get value" (hv:thunk (hv:get-input a-select)))))))))
