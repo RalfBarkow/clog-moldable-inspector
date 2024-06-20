@@ -181,7 +181,7 @@ the return value of the action thunk is inspected in a new pane. The
 arrow buttons in each object's \"Operations\" view are good examples.")))))
 
 (hv:defview forms (object tutorial)
-  (hv:lazy-html-view :title "Forms" :priority 25
+  (hv:lazy-html-view :title "Forms" :priority 5
     (let ((a-text (hv:input-id))
           (a-search (hv:input-id))
           (a-number (hv:input-id))
@@ -198,7 +198,9 @@ arrow buttons in each object's \"Operations\" view are good examples.")))))
           (a-select (hv:input-id)))
       (hv:html
         (hv:esc "You can use input elements in views, and retrieve their values
-in the code run by action and eval buttons. Here are some examples. Alt-click the view name to see the source code!")
+in the code run by action and eval buttons. Here are some examples. Alt-click
+the view name to see the source code, and in particular how to retrieve the
+input values!")
         (:br)
         (:br)
         (:div
