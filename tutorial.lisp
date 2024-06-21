@@ -180,8 +180,76 @@ thunk that represents the action. Try it on the \"copy\" button!"))
 the return value of the action thunk is inspected in a new pane. The
 arrow buttons in each object's \"Operations\" view are good examples.")))))
 
+(hv:defview writing-views (object tutorial)
+  (hv:lazy-html-view :title "Writing views" :priority 5
+    (hv:html
+      (:h4 (hv:esc "View objects"))
+      (:p (hv:esc "A view defined by ")
+          (:code (hv:esc "defview"))
+          (hv:esc " must return ")
+          (:code (hv:esc "nil"))
+          (hv:esc " or an instance of class ")
+          (hv:object-ref (find-class 'hv:view) :highlight t)
+          (hv:esc ", which has two subclasses:"))
+      (:ul
+       (:li (hv:object-ref (find-class 'clog-view) :highlight t)
+            (:p (hv:esc " is for views defined by Lisp code using the CLOG API.
+This is the most flexible form of view, but also the most laborious to write.
+For an example, see ")
+                (hv:object-ref #'playground :highlight t)
+                (hv:esc ".")))
+       (:li (hv:object-ref (find-class 'hv:html-view) :highlight t)
+            (:p (hv:esc " is for views defined in terms of HTML code plus
+an ALIST mapping HTML ids to Lisp objects. This ALIST is used to define
+clickable references inside a view, in particular links to other objects
+to be inspected, action buttons, and eval buttons."))))
+
+      (:h4 (hv:esc "Writing HTML view definitions"))
+      (:p (hv:esc "Since HTML + ALIST is the most common type of view,
+there is an extensive support library for writing them, which is best explored
+by looking at view definitions by alt-clicking. This support code uses the ")
+          (hv:object-ref (find-package 'cl-who) :highlight t)
+          (hv:esc " library for producing HTML code, so it's recommended
+to read its ")
+          (:a :href "https://edicl.github.io/cl-who/" (hv:esc "manual"))
+          (hv:esc "."))
+      (:p (hv:esc "Most HTML views actually use the subclass ")
+          (hv:object-ref (find-class 'hv:lazy-html-view) :highlight t)
+          (hv:esc ", which describes views that are constructed only
+when their tab in an inspector pane is selected."))
+      (:p (hv:esc "To get a list of all lazy views, as a source of
+inspirations, check the \"Callers\" view of ")
+          (hv:object-ref #'hv::make-lazy-html-view :highlight t))
+
+      (:h4 (hv:esc "Title bars"))
+      (:p (hv:esc "The title bar of an inspector pane consists of two
+single-line HTML views, constructed by methods of two generic functions:"))
+      (:ul
+       (:li (hv:object-ref #'hv:title-bar :highlight t)
+            (:p (hv:esc " constructs the left-hand part, containing by
+default the class and the object's textual representation.")))
+       (:li (hv:object-ref #'hv:title-bar-action-buttons :highlight t)
+            (:p (hv:esc " constructs the right-hand part, placed right
+before the refresh/maximize/close buttons, which is empty by default.
+It is meant to be used only for placing action buttons into the title bar."))))
+      (:p (hv:esc "There are very few specializers for ")
+          (hv:object-ref #'hv:title-bar :highlight t)
+          (hv:esc " because most often it is only the textual
+representation that needs to be customized. It is constructed by the
+generic function ")
+          (hv:object-ref #'hv:title-bar-representation :highlight t)
+          (hv:esc ", which by default simply calls ")
+          (hv:object-ref #'hv:html-representation :highlight t)
+          (hv:esc ", the generic function that is also used by several
+HTML views, e.g. to show an object inside a list or a vector. Its default
+implementation calls ")
+          (hv:object-ref #'hv:text-representation :highlight t)
+          (hv:esc ", which return a plain-text representation of an object.
+In most cases, specializing this function is sufficient. Check out its
+\"Methods\" view to see examples!")))))
+
 (hv:defview forms (object tutorial)
-  (hv:lazy-html-view :title "Forms" :priority 5
+  (hv:lazy-html-view :title "Forms" :priority 6
     (let ((a-text (hv:input-id))
           (a-search (hv:input-id))
           (a-number (hv:input-id))
