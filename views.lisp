@@ -79,7 +79,7 @@
 ;; Source code view in ACE
 ;;
 
-;; Redefine tgree methods from html-inspector-views
+;; Redefine tree methods from html-inspector-views
 (hv:defview hvs:source (object function)
   (multiple-value-bind (pathname offset)
       (hvs::source-code-location object)
