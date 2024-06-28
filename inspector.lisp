@@ -311,7 +311,7 @@
                             (close-panes-after inspector pane))
                           (create-pane inspector target))
                         (when (let ((hv:*get-input-fn*
-                                      (get-input clog-obj)))
+                                      (get-input-fn clog-obj)))
                                 (hv:eval-thunk target))
                           (refresh pane))))))
               ((string= ref-type "eval")
