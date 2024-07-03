@@ -179,10 +179,8 @@
             (hv:html-table (child-elements element))))))))
 
 (hv:defview html (element clog:clog-element)
-  (hv:lazy-html-view :title "HTML" :priority 5
-    (hv:html
-      (:code
-       (:pre (cl-who:esc (or (clog:outer-html element) "")))))))
+    (hv:html-code-view (hv:thunk (or (clog:outer-html element) ""))
+                       :title "HTML" :priority 5))
 
 (hv:defview html-sexp (element clog:clog-element)
   (hv:lazy-html-view :title "HTML/sexp" :priority 6
