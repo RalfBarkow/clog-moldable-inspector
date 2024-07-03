@@ -137,19 +137,25 @@
   (let ((pane (make-instance 'pane
                              :inspector inspector
                              :object object)))
-    (load-views pane)
     (setf (clog-obj pane) (clog:create-div (clog-obj inspector)
                                            :class "inspector-pane"))
+    (load-views pane)
     (create-dom pane)
     (add-pane inspector pane)
     (select-view pane 0)
     pane))
 
 (defun load-views (pane)
-  (with-slots (object title-bar action-buttons views tab-ids view-ids) pane
+  (with-slots (object title-bar action-buttons views clog-obj tab-ids view-ids) pane
     (setf title-bar (hv:title-bar object))
     (setf action-buttons (hv:title-bar-action-buttons object))
     (setf views (hv:all-views object))
+    (dolist (view views)
+      (dolist (script-url (hv:view-scripts view))
+        (clog:load-script
+         (clog:html-document (clog:connection-data-item clog-obj "clog-body"))
+         script-url
+         :load-only-once t)))
     (setf tab-ids (mapcar #'(lambda (x)
                               (declare (ignore x))
                               (gensym "tab"))
@@ -563,7 +569,17 @@ is NIL, CLOG-OBJ is assumed to be the parent of the inspector."
        (clog:open-browser
          :url (format nil "http://127.0.0.1:~A/inspector" clog:*clog-port*)))))
 
+;;
+;; Make the JS files from html-inspector-views accessible
+;;
+
+(clog-connection:add-plugin-path
+ "^/html-inspector-views/"
+ (asdf:system-relative-pathname :html-inspector-views "assets/html-inspector-views"))
+
+;;
 ;; Shorthands for convenience
+;;
 
 (defun clog-inspect-package (&optional string-or-symbol)
  (if string-or-symbol

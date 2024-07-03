@@ -24,6 +24,10 @@
   (funcall (create-fn view) pane parent))
 
 (defmethod create-view-element (pane parent (view hv:html-view))
+  (clog:js-execute parent
+                   (format nil
+                           "window.currentInspectorView = document.getElementById(\"~a\");"
+                           (clog:html-id parent)))
   (setf (clog:inner-html parent) (hv:view-html view))
   (set-object-references pane parent (hv:view-references view)))
 
