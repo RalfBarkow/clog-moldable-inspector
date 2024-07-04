@@ -151,11 +151,16 @@
     (setf action-buttons (hv:title-bar-action-buttons object))
     (setf views (hv:all-views object))
     (dolist (view views)
-      (dolist (script-url (hv:view-scripts view))
-        (clog:load-script
-         (clog:html-document (clog:connection-data-item clog-obj "clog-body"))
-         script-url
-         :load-only-once t)))
+      (dolist (asset (hv:view-assets view))
+        (case (car asset)
+          (:js (clog:load-script
+                (clog:html-document (clog:connection-body clog-obj))
+                (cdr asset)
+                :load-only-once t))
+          (:css (clog:load-css
+                 (clog:html-document (clog:connection-body clog-obj))
+                 (cdr asset)
+                 :load-only-once t)))))
     (setf tab-ids (mapcar #'(lambda (x)
                               (declare (ignore x))
                               (gensym "tab"))
@@ -535,13 +540,13 @@
 (defvar *object* nil)
 
 (defun on-new-inspector (body &key (object *object*))
- (let ((sb (clog:create-style-block (clog:connection-body body))))
-   (setf (clog:text sb) *css*))
- (when (typep body 'clog:clog-body)
-   (let ((html-document (clog:html-document body)))
-     (setf (clog:title html-document) "Inspector")))
- (let ((inspector (create-inspector body)))
-   (create-pane inspector object)))
+  (let ((sb (clog:create-style-block (clog:connection-body body))))
+    (setf (clog:text sb) *css*))
+  (when (typep body 'clog:clog-body)
+    (let ((html-document (clog:html-document body)))
+      (setf (clog:title html-document) "Inspector")))
+  (let ((inspector (create-inspector body)))
+    (create-pane inspector object)))
 
 (defun clog-inspect (&key (object hvs:*image*)
                           (clog-obj clog-user:*body*)
