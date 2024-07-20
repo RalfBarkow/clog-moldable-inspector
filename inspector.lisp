@@ -315,29 +315,32 @@
                (clog:set-on-mouse-click
                 ref-element
                 #'(lambda (obj event)
-                    (declare (ignore obj))
                     (if (getf event :alt-key)
                         (progn
                           (unless (getf event :shift-key)
                             (close-panes-after inspector pane))
                           (create-pane inspector target))
-                        (when (let ((hv:*get-input-fn*
-                                      (get-input-fn clog-obj)))
-                                (hv:eval-thunk target))
+                        (when (eval-thunk-with-active-button clog-obj obj target)
                           (refresh pane))))))
               ((string= ref-type "eval")
                (clog:set-on-mouse-click
                 ref-element
                 #'(lambda (obj event)
-                    (declare (ignore obj))
                     (unless (getf event :shift-key)
                       (close-panes-after inspector pane))
                     (if (getf event :alt-key)
                         (create-pane inspector target)
                         (create-pane inspector
-                                     (let ((hv:*get-input-fn*
-                                             (get-input-fn clog-obj)))
-                                       (hv:eval-thunk target))))))))))))
+                                     (eval-thunk-with-active-button clog-obj obj target)))))))))))
+
+(defun eval-thunk-with-active-button (pane-clog-obj obj target)
+  (clog:remove-class obj "inspector-action")
+  (clog:add-class obj "inspector-action-active")
+  (let* ((hv:*get-input-fn* (get-input-fn pane-clog-obj))
+         (result (hv:eval-thunk target)))
+    (clog:remove-class obj "inspector-action-active")
+    (clog:add-class obj "inspector-action")
+    result))
 
 (defun get-input-fn (clog-obj)
   #'(lambda (html-id)
@@ -420,9 +423,17 @@
   cursor: pointer;
   padding: 0px 5px;
 }
-.inspector-title-bar .inspector-action {
+.inspector-title-bar .inspector-title-bar-action-buttons {
   flex-shrink: 0;
   float: right;
+}
+.inspector-title-bar .inspector-action {
+  color: black;
+  background-color: white;
+}
+.inspector-title-bar .inspector-action-active {
+  color: white;
+  background-color: black;
 }
 .inspector-title-bar-class {
   cursor: pointer;
