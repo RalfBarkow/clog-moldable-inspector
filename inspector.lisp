@@ -96,9 +96,9 @@
 (defmethod close-pane ((inspector inspector) (pane pane))
   (with-slots (panes) inspector
     (let ((index (fset:position pane panes :test #'eq)))
-      (-> (fset:@ panes index)
-          clog-obj
-          clog:destroy)
+      (some-> (fset:@ panes index)
+              clog-obj
+              clog:destroy)
       (callf panes #'fset:less index))))
 
 (defmethod close-panes-after ((inspector inspector) (pane pane))
