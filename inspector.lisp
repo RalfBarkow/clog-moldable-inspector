@@ -150,17 +150,6 @@
     (setf title-bar (hv:title-bar object))
     (setf action-buttons (hv:title-bar-action-buttons object))
     (setf views (hv:all-views object))
-    (dolist (view views)
-      (dolist (asset (hv:view-assets view))
-        (case (car asset)
-          (:js (clog:load-script
-                (clog:html-document (clog:connection-body clog-obj))
-                (cdr asset)
-                :load-only-once t))
-          (:css (clog:load-css
-                 (clog:html-document (clog:connection-body clog-obj))
-                 (cdr asset)
-                 :load-only-once t)))))
     (setf tab-ids (mapcar #'(lambda (x)
                               (declare (ignore x))
                               (gensym "tab"))

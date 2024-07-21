@@ -28,6 +28,16 @@
                    (format nil
                            "window.currentInspectorView = document.getElementById(\"~a\");"
                            (clog:html-id parent)))
+  (dolist (asset (hv:view-assets view))
+    (case (car asset)
+      (:js (clog:load-script
+            (clog:html-document (clog:connection-body parent))
+            (cdr asset)
+            :load-only-once t))
+      (:css (clog:load-css
+             (clog:html-document (clog:connection-body parent))
+             (cdr asset)
+             :load-only-once t))))
   (setf (clog:inner-html parent) (hv:view-html view))
   (set-object-references pane parent (hv:view-references view)))
 
