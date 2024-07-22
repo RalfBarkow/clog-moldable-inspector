@@ -89,6 +89,12 @@
 (defmethod hvs:file-content ((type (eql :css)) pathname)
   (text-view pathname "css"))
 
+(defmethod hvs:file-content ((type (eql :txt)) pathname)
+  (text-view pathname "text"))
+
+(defmethod hvs:file-content ((type (eql :texi)) pathname)
+  (text-view pathname "text"))
+
 ;;
 ;; Source code view in ACE
 ;;
