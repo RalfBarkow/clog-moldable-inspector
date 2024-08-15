@@ -198,15 +198,3 @@
     (hv:html-code-view (hv:thunk (or (clog:outer-html element) ""))
                        :title "HTML" :priority 5))
 
-(hv:defview html-sexp (element clog:clog-element)
-  (hv:lazy-html-view :title "HTML/sexp" :priority 6
-    (hv:html
-      (:code
-       (:pre (cl-who:esc (with-output-to-string (s)
-                           (-> element
-                               clog:outer-html
-                               (or "")
-                               plump:parse
-                               plump-sexp:serialize
-                               cdr
-                               (pprint s)))))))))
