@@ -39,7 +39,29 @@
              (cdr asset)
              :load-only-once t))))
   (setf (clog:inner-html parent) (hv:view-html view))
+  (dolist (asset (hv:view-assets view))
+    (when (eq (car asset) :script)
+      (blocking-js-execute parent (cdr asset))))
   (set-object-references pane parent (hv:view-references view)))
+
+(defun blocking-js-execute (clog-obj js-code &key (wait-timeout 3))
+  (let* ((sem (bordeaux-threads:make-semaphore))
+         (document (clog:html-document (clog:connection-body clog-obj)))
+         (token (symbol-name (gensym)))
+         (code-with-trigger
+           (format nil "~A;$(clog['document']).trigger('on-load-script','~A')"
+                   js-code token)))
+    (flet ((on-load (obj received-token)
+             (declare (ignore obj))
+             (when (equalp token received-token)
+               (bordeaux-threads:signal-semaphore sem))))
+      (clog:set-on-load-script document #'on-load :one-time t)
+      (clog:js-execute clog-obj code-with-trigger)
+      (clog:flush-connection-cache clog-obj)
+      (bordeaux-threads:wait-on-semaphore sem :timeout wait-timeout)))
+  ;; It's not as blocking as it should be. As a workaround, wait
+  ;; for a second before continuing.
+  (sleep 1))
 
 ;;
 ;; File content view for text files
