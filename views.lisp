@@ -205,18 +205,45 @@
 (hv:defview tree (element clog:clog-element)
   (hv:lazy-html-view :title "Tree" :priority 1
     (hv:html
+      (when-let (body (clog:connection-body element))
+        (when-let (document (clog:html-document body))
+          (cl-who:htm
+           (:h4 "Document")
+           (hv:object-ref document)))
+        (cl-who:htm
+         (:h4 "Body")
+         (hv:object-ref body)))
       (when-let (parent (clog:parent element))
         (cl-who:htm
-          (:h4 "Parent")
-          (hv:object-ref parent)))
+         (:h4 "Parent")
+         (hv:object-ref parent)))
       (let ((first (clog:first-child element)))
         (unless (or (string= (clog:html-id first) "undefined")
                     (string= (clog:html-tag first) "undefined"))
           (cl-who:htm
-            (:h4 "Children")
-            (hv:html-table (child-elements element))))))))
+           (:h4 "Children")
+           (hv:html-table (child-elements element))))))))
 
 (hv:defview html (element clog:clog-element)
     (hv:html-code-view (hv:thunk (or (clog:outer-html element) ""))
                        :title "HTML" :priority 5))
 
+;;
+;; An attempt to see the JavaScript object "clog". Commented out
+;; because it easily fills the heap on the Lisp side.
+;;
+
+;; (hv:defview clog-objects (document clog:clog-document)
+;;   (when-let (ids (-<> document
+;;                    (clog:js-query "Object.getOwnPropertyNames(clog)")
+;;                    (str:split "," <>)
+;;                    (sort #'string<)))
+;;     (hv:lazy-html-view :title "Clog objects" :priority 5
+;;       (hv:html
+;;         (:table :class "inspector-table"
+;;                 (loop for id in ids do
+;;                   (hv:html
+;;                     (:tr (:td (hv:eval-button
+;;                                id
+;;                                (hv:thunk
+;;                                 (clog::make-clog-element (clog::connection-id document) id))))))))))))
