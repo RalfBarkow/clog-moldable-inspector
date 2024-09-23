@@ -510,22 +510,6 @@
 ")
 
 ;;
-;; SVG buttons
-;;
-
-(defvar *svg-directory* (asdf:system-relative-pathname :clog-moldable-inspector "svg/"))
-
-(defun load-svg-icon (filename)
-  (-> filename
-      (merge-pathnames *svg-directory*)
-      alexandria:read-file-into-string))
-
-(defparameter *icon-close* (load-svg-icon "icon-close.svg"))
-(defparameter *icon-maximize* (load-svg-icon "icon-maximize.svg"))
-(defparameter *icon-minimize* (load-svg-icon "icon-minimize.svg"))
-(defparameter *icon-refresh* (load-svg-icon "icon-refresh.svg"))
-
-;;
 ;; Open an inpector in a new browser tab or window.
 ;; The details of how this is done depends on how clog-inspect is called,
 ;; in particular if it's called from a CLOG application or not. One

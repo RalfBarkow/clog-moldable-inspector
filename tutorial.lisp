@@ -43,7 +43,9 @@ one tab. By clicking on a tab, you switch to a different view."))
           (hv:esc "and give it the object to inspect as keyword argument ")
           (:code (hv:esc ":object")) (hv:esc ". Without that argument, you get ")
           (hv:object-ref hvs:*image*
-                         :display #'(lambda (_) "an inspector")
+                         :display #'(lambda (_)
+                                      (declare (ignore _))
+                                      "an inspector")
                          :highlight t)
           (hv:esc " showing the systems, packages, and features present in your
 image."))

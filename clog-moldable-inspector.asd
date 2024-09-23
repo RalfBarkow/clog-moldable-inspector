@@ -19,6 +19,7 @@
                #:str)
   :components ((:file "package")
                (:file "utilities")
+               (:file "svg-buttons")
                (:file "inspector")
                (:file "views")
                (:file "playground")
