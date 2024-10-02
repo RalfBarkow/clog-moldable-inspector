@@ -5,6 +5,154 @@
 (in-package :clog-moldable-inspector)
 
 ;;
+;; Eval a string in the context of an object
+;;
+
+(defun eval-in-context (string object)
+  (let* ((*package* (ensure-playground-package object))
+         (names (hvs:slot-names object))
+         (local-names (mapcar #'(lambda (symbol)
+                                  (list (-> symbol symbol-name intern) symbol))
+                              names)))
+    (eval `(let ((,(intern "*" *package*) ,object))
+             (with-slots ,local-names ,object
+               ,(with-input-from-string (input string)
+                  (read input)))))))
+
+(defun ensure-playground-package (object)
+  (let* ((class-name (-> object class-of class-name))
+         (base-package (-> class-name symbol-package))
+         (base-package-name (-> base-package package-name))
+         (playground-package-name (format nil "~a/~a-PLAYGROUND"
+                                          base-package-name (symbol-name class-name))))
+    (if-let (playground-package (find-package playground-package-name))
+      playground-package
+      (make-package playground-package-name
+                    :use (list* base-package-name
+                                "COMMON-LISP"
+                                (package-use-list base-package))))))
+
+;;
+;; Playground class
+;;
+
+(defclass playground ()
+  ((package :accessor playground-package :initarg :package)
+   (cells :accessor playground-cells :initarg :cells)))
+
+(defclass cell () ())
+
+(defclass code-cell (cell)
+  ((code :accessor cell-code :initarg :code)))
+
+(defclass markdown-cell (cell)
+  ((markdown :accessor cell-markdown :initform "")
+   (html :accessor cell-html :initform "")))
+
+(defun make-code-cell (code)
+  (make-instance 'code-cell :code code))
+
+(defun make-markdown-cell (markdown)
+  (let ((cell (make-instance 'markdown-cell)))
+    (replace-contents cell markdown)
+    cell))
+
+(defun replace-contents (markdown-cell markdown)
+  (setf (cell-markdown markdown-cell) markdown)
+  (setf (cell-html markdown-cell)
+        (with-output-to-string (s)
+          (-<> markdown
+               3bmd-grammar:parse-doc
+               (3bmd:print-doc-to-stream <> s :format :html)))))
+
+(defun make-empty-playground (package)
+  (declare (ignore package))
+  (make-instance 'playground
+                 :package package
+                 :cells (list
+                         (make-code-cell ""))))
+
+(defun read-playground (package pathname)
+  (let ((elements  (-> pathname
+                       uiop:read-file-string
+                       parse-markdown))
+        cells)
+    (labels ((code-cells (elements)
+               (multiple-value-bind (code-cells tail)
+                   (take-while #'code-block? elements)
+                 (dolist (cell code-cells)
+                   (let ((code-cell (make-code-cell (getf (cdr cell) :content))))
+                     (push code-cell cells)))
+                 (when tail
+                   (non-code-cells tail))))
+             (non-code-cells (elements)
+               (multiple-value-bind (non-code-cells tail)
+                   (take-while #'(lambda (el) (not (code-block? el))) elements)
+                 (when non-code-cells
+                   (let* ((content
+                           (with-output-to-string (s)
+                             (3bmd:print-doc-to-stream non-code-cells s :format :markdown))))
+                     (push (make-markdown-cell content) cells)))
+                 (when tail
+                   (code-cells tail)))))
+      (non-code-cells elements))
+    (make-instance 'playground
+                   :package package
+                   :cells (nreverse cells))))
+
+(defun parse-markdown (string)
+  (let ((3bmd-code-blocks:*code-blocks* t))
+    (3bmd-grammar:parse-doc string)))
+
+(defun code-block? (element)
+  (eq (car element) '3bmd-code-blocks::code-block))
+
+(defun take-while (predicate list)
+  (let (acc)
+    (loop :for sub :on list
+          :do (unless (funcall predicate (car sub))
+               (return (values (nreverse acc) sub)))
+             (push (car sub) acc)
+          :finally (return (values (nreverse acc) sub)))))
+
+;;
+;; Persistent storage of playground contents
+;;
+
+(defun playground-cache-directory ()
+  (-> (merge-pathnames #P".cache/clog-malleable-inspector/"
+                       (user-homedir-pathname))
+      ensure-directories-exist))
+
+(defun playground-cache-pathname (package)
+  (-<> package
+       package-name
+       (flexi-streams:string-to-octets :external-format :utf-8)
+       cl-base32:bytes-to-base32
+       (str:concat <> ".md")
+       (merge-pathnames (playground-cache-directory))))
+
+(defun make-playground (package)
+  (let ((pathname (playground-cache-pathname package)))
+    (if (probe-file pathname)
+        (read-playground package pathname)
+        (make-empty-playground package))))
+
+(defun save-playground (playground)
+  (let ((pathname (-> playground playground-package playground-cache-pathname)))
+    (alexandria:with-output-to-file (stream pathname :if-exists :supersede)
+      (dolist (cell (playground-cells playground))
+        (write-playground-cell cell stream)))))
+
+(defgeneric write-playground-cell (cell stream))
+
+(defmethod write-playground-cell ((cell markdown-cell) stream)
+  (write-string (cell-markdown cell) stream))
+
+(defmethod write-playground-cell ((cell code-cell) stream)
+  (format stream "```lisp~%~a~&```~%" (cell-code cell)))
+
+;;
 ;; Playground view
 ;;
 
@@ -16,9 +164,39 @@
                                 (playground-view pane parent object))))
 
 (defun playground-view (pane parent object)
-  (let* ((view (clog:create-div parent :class "inspector-playground"))
-         (ace (clog-ace:create-clog-ace-element view))
-         (eval-button (clog:create-button view :content "Eval")))
+  (let* ((pg-package (-> object ensure-playground-package))
+         (pg (-> pg-package make-playground))
+         (view (clog:create-div parent :class "inspector-playground")))
+    (pg-package-reference pane view pg-package)
+    (clog:create-hr view)
+    (dolist (cell (playground-cells pg))
+      (playground-view-section pg cell view pane object))))
+
+(defun pg-package-reference (pane parent package)
+  (with-slots (object inspector clog-obj) pane
+    (let* ((div (clog:create-div parent))
+           (_ (clog:create-span div :content "<i>Package:</i> "))
+           (button (clog:create-span div
+                                     :class "inspector-inspect"
+                                     :content (-> package package-name str:downcase))))
+      (declare (ignore _))
+      (setf (clog:attribute div "align") "center")
+      (clog:set-on-mouse-click
+       button
+       #'(lambda (obj event)
+           (declare (ignore obj))
+           (unless (getf event :shift-key)
+             (close-panes-after inspector pane))
+           (create-pane inspector package))))))
+
+(defgeneric playground-view-section (playground cell parent pane object))
+
+(defmethod playground-view-section (playground (cell markdown-cell) parent pane object)
+  (clog:create-div parent :content (cell-html cell)))
+
+(defmethod playground-view-section (playground (cell code-cell) parent pane object)
+  (let* ((ace (clog-ace:create-clog-ace-element parent))
+         (eval-button (clog:create-button parent :content "Eval")))
     (setf (clog-ace:mode ace) "ace/mode/lisp")
     (setf (clog-ace:font-size ace) 14)
     (clog-ace:set-option ace "minLines" "1")
@@ -30,8 +208,7 @@
                      (format nil "~A.setOption('maxLines', Infinity)"
                              (clog-ace::js-ace ace)))
     (clog:set-geometry ace :width (- (clog:client-width parent) 5))
-    (setf (clog-ace:text-value ace)
-          (-> object playground-package playground-code))
+    (setf (clog-ace:text-value ace) (cell-code cell))
     (clog-ace:resize ace)
     (clog-ace:focus ace)
     (clog:set-on-mouse-click
@@ -51,69 +228,9 @@
      ace
      #'(lambda (obj)
          (declare (ignore obj))
-         (playground-save-code (playground-package object)
-                               (clog-ace:text-value ace))))))
+         (setf (cell-code cell) (clog-ace:text-value ace))
+         (save-playground playground)))))
 
 ;; Suppress the view for GUI classes
 (defmethod playground ((object hv:gui-class))
   nil)
-
-;;
-;; Eval a string in the context of an object
-;;
-
-(defun eval-in-context (string object)
-  (let* ((*package* (playground-package object))
-         (names (hvs:slot-names object))
-         (local-names (mapcar #'(lambda (symbol)
-                                  (list (-> symbol symbol-name intern) symbol))
-                              names)))
-    (eval `(let ((,(intern "*" *package*) ,object))
-             (with-slots ,local-names ,object
-               ,(with-input-from-string (input string)
-                  (read input)))))))
-
-(defun package-for-class (object)
-  (-> object class-of class-name symbol-package))
-
-(defun playground-package (object)
-  (let* ((base-package (-> object package-for-class))
-         (base-package-name (-> base-package package-name))
-         (playground-package-name (str:concat base-package-name "/PLAYGROUND")))
-    (if-let (playground-package (find-package playground-package-name))
-      playground-package
-      (make-package playground-package-name
-                                   :use (list* base-package-name
-                                               "COMMON-LISP"
-                                               (package-use-list base-package))))))
-
-;;
-;; Persistent storage of playground contents
-;;
-
-(defun playground-cache-directory ()
-  (-> (merge-pathnames #P".cache/clog-malleable-inspector/"
-                       (user-homedir-pathname))
-      ensure-directories-exist))
-
-(defun playground-cache-pathname (package)
-  (-<> package
-       package-name
-       (flexi-streams:string-to-octets :external-format :utf-8)
-       cl-base32:bytes-to-base32
-       (str:concat <> ".lisp")
-       (merge-pathnames (playground-cache-directory))))
-
-(defun playground-code (package)
-  (let ((pathname (playground-cache-pathname package)))
-    (if (probe-file pathname)
-        (uiop:read-file-string pathname)
-        "")))
-
-(defun playground-save-code (package string)
-  (let ((pathname (playground-cache-pathname package)))
-    (if (zerop (length string))
-        (when (probe-file pathname)
-            (delete-file pathname))
-        (alexandria:write-string-into-file string pathname
-                                           :if-exists :supersede))))
