@@ -166,11 +166,22 @@
 (defun playground-view (pane parent object)
   (let* ((pg-package (-> object ensure-playground-package))
          (pg (-> pg-package make-playground))
-         (view (clog:create-div parent :class "inspector-playground")))
+         (view (clog:create-div parent :class "inspector-playground"))
+         (sections '()))
     (pg-package-reference pane view pg-package)
     (clog:create-hr view)
     (dolist (cell (playground-cells pg))
-      (playground-view-section pg cell view pane object))))
+      (push (playground-view-section pg cell view pane object) sections))
+    (setf sections (nreverse sections))
+    (when-let (first-editor (find-if #'editor? sections))
+      (clog:focus first-editor))))
+
+(defun editor? (element)
+  ;; class ace_editor
+  (-<> element
+       clog:css-class-name
+       (str:split " " <>)
+       (member "ace_editor" <> :test #'string=)))
 
 (defun pg-package-reference (pane parent package)
   (with-slots (object inspector clog-obj) pane
@@ -213,7 +224,6 @@
     (clog:set-geometry ace :width (- (clog:client-width parent) 5))
     (setf (clog-ace:text-value ace) (cell-code cell))
     (clog-ace:resize ace)
-    (clog-ace:focus ace)
     (clog:set-on-mouse-click
      eval-button
      #'(lambda (obj event)
@@ -232,7 +242,8 @@
      #'(lambda (obj)
          (declare (ignore obj))
          (setf (cell-code cell) (clog-ace:text-value ace))
-         (save-playground playground)))))
+         (save-playground playground)))
+    ace))
 
 ;; Suppress the view for GUI classes
 (defmethod playground ((object hv:gui-class))
