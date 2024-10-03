@@ -207,6 +207,9 @@
     (clog:js-execute ace
                      (format nil "~A.setOption('maxLines', Infinity)"
                              (clog-ace::js-ace ace)))
+    (clog:js-execute ace
+                     (format nil "~A.renderer.setShowGutter(false)"
+                             (clog-ace::js-ace ace)))
     (clog:set-geometry ace :width (- (clog:client-width parent) 5))
     (setf (clog-ace:text-value ace) (cell-code cell))
     (clog-ace:resize ace)
