@@ -253,13 +253,13 @@
 ;; Playground contents and playground object view (for debugging)
 ;;
 
-;; (hv:defview playground-markdown (object t)
+;; (hv:defview playground-markdown-view (object t)
 ;;   (hv:rename-view (hvs:content (-> object
 ;;                                    ensure-playground-package
 ;;                                    playground-cache-pathname))
 ;;                   :title "PG Markdown" :priority 101))
 
-;; (hv:defview playground-parsed (object t)
+;; (hv:defview playground-parsed-view (object t)
 ;;   (let ((file (-> object ensure-playground-package playground-cache-pathname)))
 ;;     (when (probe-file file)
 ;;       (hv:rename-view (hv:items (-> file
@@ -267,7 +267,7 @@
 ;;                                     parse-markdown))
 ;;                       :title "PG Parse tree" :priority 102))))
 
-;; (hv:defview playground-cells (object t)
+;; (hv:defview playground-cell-view (object t)
 ;;   (hv:rename-view (hv:items (-> object
 ;;                                 ensure-playground-package
 ;;                                 make-playground
