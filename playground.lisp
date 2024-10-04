@@ -150,7 +150,7 @@
   (write-string (cell-markdown cell) stream))
 
 (defmethod write-playground-cell ((cell code-cell) stream)
-  (format stream "```lisp~%~a~&```~%" (cell-code cell)))
+  (format stream "~%```lisp~%~a~&```~%" (cell-code cell)))
 
 ;;
 ;; Playground view
