@@ -205,7 +205,63 @@
 (defgeneric playground-view-section (playground cell parent pane object))
 
 (defmethod playground-view-section (playground (cell markdown-cell) parent pane object)
-  (clog:create-div parent :content (cell-html cell)))
+  (let ((div (clog:create-div parent)))
+    (setf (clog:attribute div "tabindex") "0")
+    (let* ((rendered (clog:create-div div :content (cell-html cell)))
+           (ace (clog-ace:create-clog-ace-element div)))
+      (setf (clog:hiddenp ace) t)
+      ;; Configure rendered view
+      (clog:set-on-key-press
+       div ;; It's the div that has tabindex=0, which allows it to receive keypress events
+       #'(lambda (obj event)
+           (declare (ignore obj))
+           (unless (clog:hiddenp rendered)
+             (format t "~a~%" event)
+             (when (string= (getf event :key) "Enter")
+               (setf (clog:hiddenp rendered) t)
+               (setf (clog:hiddenp ace) nil)
+               (clog:focus ace)))))
+      (clog:set-on-mouse-double-click
+       rendered
+       #'(lambda (obj event)
+           (declare (ignore obj event))
+           (setf (clog:hiddenp rendered) t)
+           (setf (clog:hiddenp ace) nil)))
+      ;; Configure editor view
+      (setf (clog-ace:mode ace) "ace/mode/markdown")
+      (setf (clog-ace:font-size ace) 14)
+      (clog-ace:set-option ace "minLines" "1")
+      (clog-ace:set-option ace "maxLines" "Infinity")
+      (clog-ace:set-option ace "enableKeyboardAccessibility" "true")
+      (clog:js-execute ace
+                       (format nil "~A.renderer.setShowGutter(false)"
+                               (clog-ace::js-ace ace)))
+      (clog:js-execute parent
+                       (format nil
+                               "window.currentAceEditor = ~A;"
+                               (clog-ace::js-ace ace)))
+      (clog:js-execute ace
+                       (format nil
+                               "~A.commands.addCommand(
+                                   {name: \"hideYourself\",
+                                    bindKey: \"Esc\",
+                                    exec: function(editor) {
+                                       clog['~A'].hidden = true;
+                                       clog['~A'].hidden = false;}});"
+                               (clog-ace::js-ace ace)
+                               (clog:html-id ace)
+                               (clog:html-id rendered)))
+      (clog:set-geometry ace :width (- (clog:client-width parent) 5))
+      (setf (clog-ace:text-value ace) (cell-markdown cell))
+      (clog-ace:resize ace)
+      (clog:set-on-change
+       ace
+       #'(lambda (obj)
+           (declare (ignore obj))
+           (replace-contents cell (clog-ace:text-value ace))
+           (setf (clog:inner-html rendered) (cell-html cell))
+           (save-playground playground))))
+    div))
 
 (defmethod playground-view-section (playground (cell code-cell) parent pane object)
   (let* ((ace (clog-ace:create-clog-ace-element parent))
@@ -214,12 +270,7 @@
     (setf (clog-ace:font-size ace) 14)
     (clog-ace:set-option ace "minLines" "1")
     (clog-ace:set-option ace "maxLines" "Infinity")
-    (clog:js-execute ace
-                     (format nil "~A.setOption('minLines', 1)"
-                             (clog-ace::js-ace ace)))
-    (clog:js-execute ace
-                     (format nil "~A.setOption('maxLines', Infinity)"
-                             (clog-ace::js-ace ace)))
+    (clog-ace:set-option ace "enableKeyboardAccessibility" "true")
     (clog:js-execute ace
                      (format nil "~A.renderer.setShowGutter(false)"
                              (clog-ace::js-ace ace)))
