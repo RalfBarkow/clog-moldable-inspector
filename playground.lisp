@@ -92,7 +92,7 @@
                    (let* ((content
                            (with-output-to-string (s)
                              (3bmd:print-doc-to-stream non-code-cells s :format :markdown))))
-                     (push (make-markdown-cell content) cells)))
+                     (push (make-markdown-cell (str:trim-right content)) cells)))
                  (when tail
                    (code-cells tail)))))
       (non-code-cells elements))
@@ -147,7 +147,8 @@
 (defgeneric write-playground-cell (cell stream))
 
 (defmethod write-playground-cell ((cell markdown-cell) stream)
-  (write-string (cell-markdown cell) stream))
+  (write-string (cell-markdown cell) stream)
+  (format stream "~%"))
 
 (defmethod write-playground-cell ((cell code-cell) stream)
   (let* ((code (cell-code cell))
@@ -216,7 +217,6 @@
        #'(lambda (obj event)
            (declare (ignore obj))
            (unless (clog:hiddenp rendered)
-             (format t "~a~%" event)
              (when (string= (getf event :key) "Enter")
                (setf (clog:hiddenp rendered) t)
                (setf (clog:hiddenp ace) nil)
