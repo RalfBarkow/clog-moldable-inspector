@@ -296,6 +296,15 @@
          (declare (ignore obj))
          (setf (cell-code cell) (clog-ace:text-value ace))
          (save-playground playground)))
+    (clog:js-execute ace
+                     (format nil
+                             "~A.commands.addCommand(
+                                   {name: \"evalLisp\",
+                                    bindKey: \"Shift-Enter\",
+                                    exec: function(editor) {
+                                       clog['~A'].click();}});"
+                             (clog-ace::js-ace ace)
+                             (clog:html-id eval-button)))
     ace))
 
 ;; Suppress the view for GUI classes
