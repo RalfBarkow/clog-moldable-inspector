@@ -72,6 +72,10 @@
                  :cells (list
                          (make-code-cell ""))))
 
+;;
+;; Read a markdown file into a playground
+;;
+
 (defun read-playground (package pathname)
   (let ((elements  (-> pathname
                        uiop:read-file-string
@@ -89,10 +93,8 @@
                (multiple-value-bind (non-code-cells tail)
                    (take-while #'(lambda (el) (not (code-block? el))) elements)
                  (when non-code-cells
-                   (let* ((content
-                           (with-output-to-string (s)
-                             (3bmd:print-doc-to-stream non-code-cells s :format :markdown))))
-                     (push (make-markdown-cell (str:trim-right content)) cells)))
+                   (dolist (cell (parse-cells non-code-cells))
+                     (push (make-markdown-cell (unparse-markdown cell)) cells)))
                  (when tail
                    (code-cells tail)))))
       (non-code-cells elements))
@@ -104,8 +106,22 @@
   (let ((3bmd-code-blocks:*code-blocks* t))
     (3bmd-grammar:parse-doc string)))
 
+(defun unparse-markdown (elements)
+  (str:trim-right
+   (with-output-to-string (s)
+     (3bmd:print-doc-to-stream elements s :format :markdown))))
+
+(defun parse-cells (elements)
+  (when elements
+    (multiple-value-bind (cell tail)
+        (take-while #'(lambda (el) (not (horizontal-rule? el))) elements)
+      (cons cell (parse-cells (cdr tail))))))
+
 (defun code-block? (element)
   (eq (car element) '3bmd-code-blocks::code-block))
+
+(defun horizontal-rule? (element)
+  (eq (car element) :horizontal-rule))
 
 (defun take-while (predicate list)
   (let (acc)
@@ -114,6 +130,45 @@
                (return (values (nreverse acc) sub)))
              (push (car sub) acc)
           :finally (return (values (nreverse acc) sub)))))
+
+;;
+;; Write a playground to a markdown file
+;;
+
+(defun save-playground (playground)
+  (->> playground
+       playground-package
+       playground-cache-pathname
+       (write-playground playground)))
+
+(defun write-playground (playground pathname)
+  (alexandria:with-output-to-file (stream pathname :if-exists :supersede)
+    (loop :for cells :on (playground-cells playground)
+          :do (progn
+                (write-playground-cell (car cells) stream)
+                (write-playground-cell-separator (car cells) (cadr cells) stream)))))
+
+(defgeneric write-playground-cell (cell stream))
+
+(defmethod write-playground-cell ((cell markdown-cell) stream)
+  (write-string (cell-markdown cell) stream))
+
+(defmethod write-playground-cell ((cell code-cell) stream)
+  (let* ((code (cell-code cell))
+         (code-to-write (if (str:empty? code) (format nil "~%") code)))
+    (format stream "```lisp~%~a~&```~%" code-to-write)))
+
+(defgeneric write-playground-cell-separator (cell1 cell2 stream))
+
+(defmethod write-playground-cell-separator ((cell1 t) (cell2 t) stream)
+  (declare (ignore cell1 cell2))
+  (format stream "~&~%"))
+
+(defmethod write-playground-cell-separator ((cell1 markdown-cell)
+                                            (cell2 markdown-cell)
+                                            stream)
+  (declare (ignore cell1 cell2))
+  (format stream "~&~%---~%~%"))
 
 ;;
 ;; Persistent storage of playground contents
@@ -137,23 +192,6 @@
     (if (probe-file pathname)
         (read-playground package pathname)
         (make-empty-playground package))))
-
-(defun save-playground (playground)
-  (let ((pathname (-> playground playground-package playground-cache-pathname)))
-    (alexandria:with-output-to-file (stream pathname :if-exists :supersede)
-      (dolist (cell (playground-cells playground))
-        (write-playground-cell cell stream)))))
-
-(defgeneric write-playground-cell (cell stream))
-
-(defmethod write-playground-cell ((cell markdown-cell) stream)
-  (write-string (cell-markdown cell) stream)
-  (format stream "~%"))
-
-(defmethod write-playground-cell ((cell code-cell) stream)
-  (let* ((code (cell-code cell))
-         (code-to-write (if (str:empty? code) (format nil "~%") code)))
-    (format stream "~%```lisp~%~a~&```~%" code-to-write)))
 
 ;;
 ;; Playground view
