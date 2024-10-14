@@ -72,6 +72,23 @@
                  :cells (list
                          (make-code-cell ""))))
 
+(defun insert-cell (playground index cell)
+  (with-slots (cells) playground
+    (assert (>= index 0))
+    (assert (<= index (length cells)))
+    (if (zerop index)
+        (setf cells (cons cell cells))
+        (push cell (cdr (nthcdr (- index 1) cells))))))
+
+(defun delete-cell (playground index)
+  (with-slots (cells) playground
+    (assert (>= index 0))
+    (assert (< index (length cells)))
+    (if (zerop index)
+        (setf cells (cdr cells))
+        (let ((place (nthcdr (- index 1) cells)))
+          (setf (cdr place) (cddr place))))))
+
 ;;
 ;; Read a markdown file into a playground
 ;;
