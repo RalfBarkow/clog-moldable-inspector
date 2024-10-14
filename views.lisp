@@ -18,31 +18,31 @@
 ;; Create a view element in the DOM
 ;;
 
-(defgeneric create-view-element (pane parent view))
+(defgeneric create-view-element (pane parent-element view))
 
-(defmethod create-view-element (pane parent (view clog-view))
-  (funcall (create-fn view) pane parent))
+(defmethod create-view-element (pane parent-element (view clog-view))
+  (funcall (create-fn view) pane parent-element))
 
-(defmethod create-view-element (pane parent (view hv:html-view))
-  (clog:js-execute parent
+(defmethod create-view-element (pane parent-element (view hv:html-view))
+  (clog:js-execute parent-element
                    (format nil
                            "window.currentInspectorView = document.getElementById(\"~a\");"
-                           (clog:html-id parent)))
+                           (clog:html-id parent-element)))
   (dolist (asset (hv:view-assets view))
     (case (car asset)
       (:js (clog:load-script
-            (clog:html-document (clog:connection-body parent))
+            (clog:html-document (clog:connection-body parent-element))
             (cdr asset)
             :load-only-once t))
       (:css (clog:load-css
-             (clog:html-document (clog:connection-body parent))
+             (clog:html-document (clog:connection-body parent-element))
              (cdr asset)
              :load-only-once t))))
-  (setf (clog:inner-html parent) (hv:view-html view))
+  (setf (clog:inner-html parent-element) (hv:view-html view))
   (dolist (asset (hv:view-assets view))
     (when (eq (car asset) :script)
-      (blocking-js-execute parent (cdr asset))))
-  (set-object-references pane parent (hv:view-references view)))
+      (blocking-js-execute parent-element (cdr asset))))
+  (set-object-references pane parent-element (hv:view-references view)))
 
 (defun blocking-js-execute (clog-obj js-code &key (wait-timeout 3))
   (let* ((sem (bordeaux-threads:make-semaphore))
@@ -71,15 +71,15 @@
   (make-instance 'clog-view
                  :title "Text"
                  :priority 1
-                 :create-fn #'(lambda (pane parent)
+                 :create-fn #'(lambda (pane parent-element)
                                 (declare (ignore pane))
-                                (ace-view parent pathname ace-mode))))
+                                (ace-view parent-element pathname ace-mode))))
 
-(defun ace-view (parent pathname ace-mode)
-  (let ((ace-element (clog-ace:create-clog-ace-element parent)))
+(defun ace-view (parent-element pathname ace-mode)
+  (let ((ace-element (clog-ace:create-clog-ace-element parent-element)))
     (clog:set-geometry ace-element
-                       :width (- (clog:client-width parent) 5)
-                       :height (- (clog:client-height parent) 5))
+                       :width (- (clog:client-width parent-element) 5)
+                       :height (- (clog:client-height parent-element) 5))
     (clog-ace:resize ace-element)
     (setf (clog-ace:font-size ace-element) 14)
     (setf (clog-ace:text-value ace-element)
@@ -129,9 +129,9 @@
       (make-instance 'clog-view
                      :title "Source code"
                      :priority 1
-                     :create-fn #'(lambda (pane parent)
+                     :create-fn #'(lambda (pane parent-element)
                                     (declare (ignore pane))
-                                    (ace-source-view parent pathname offset))))))
+                                    (ace-source-view parent-element pathname offset))))))
 
 (hv:defview hvs:source (object class)
   (multiple-value-bind (pathname offset)
@@ -140,9 +140,9 @@
       (make-instance 'clog-view
                      :title "Source code"
                      :priority 1
-                     :create-fn #'(lambda (pane parent)
+                     :create-fn #'(lambda (pane parent-element)
                                     (declare (ignore pane))
-                                    (ace-source-view parent pathname offset))))))
+                                    (ace-source-view parent-element pathname offset))))))
 
 (hv:defview hvs:source (object method)
   (multiple-value-bind (pathname offset)
@@ -151,9 +151,9 @@
       (make-instance 'clog-view
                      :title "Source code"
                      :priority 1
-                     :create-fn #'(lambda (pane parent)
+                     :create-fn #'(lambda (pane parent-element)
                                     (declare (ignore pane))
-                                    (ace-source-view parent pathname offset))))))
+                                    (ace-source-view parent-element pathname offset))))))
 
 (hv:defview hvs:source (object package)
   (multiple-value-bind (pathname offset)
@@ -162,15 +162,15 @@
       (make-instance 'clog-view
                      :title "Source code"
                      :priority 8
-                     :create-fn #'(lambda (pane parent)
+                     :create-fn #'(lambda (pane parent-element)
                                     (declare (ignore pane))
-                                    (ace-source-view parent pathname offset))))))
+                                    (ace-source-view parent-element pathname offset))))))
 
-(defun ace-source-view (parent pathname offset)
-  (let ((ace-element (clog-ace:create-clog-ace-element parent)))
+(defun ace-source-view (parent-element pathname offset)
+  (let ((ace-element (clog-ace:create-clog-ace-element parent-element)))
     (clog:set-geometry ace-element
-                       :width (- (clog:client-width parent) 5)
-                       :height (- (clog:client-height parent) 5))
+                       :width (- (clog:client-width parent-element) 5)
+                       :height (- (clog:client-height parent-element) 5))
     (clog-ace:resize ace-element)
     (setf (clog-ace:font-size ace-element) 14)
     (setf (clog-ace:text-value ace-element)
