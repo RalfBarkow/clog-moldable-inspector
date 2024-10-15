@@ -214,13 +214,6 @@
 ;; Playground view
 ;;
 
-;; Jupyter keyboard shortcuts:
-;; y change cell to code
-;; m change cell to markdown
-;; a insert cell above
-;; b insert cell below
-;; x cut selected cells
-
 (hv:defview playground-view (object t)
   (make-instance 'clog-view
                  :title "Playground"
@@ -301,15 +294,19 @@
            (declare (ignore obj))
            ;; Process key events only if the editor does not accept keyboard
            ;; input.
-           (unless (string= (clog:js-query obj "document.activeElement.className")
+           (unless (string= (clog:js-query div "document.activeElement.className")
                             "ace_text-input")
              (alexandria:switch ((getf event :key) :test #'string=)
                ("Enter" (unless (clog:hiddenp rendered)
                           (setf (clog:hiddenp rendered) t)
                           (setf (clog:hiddenp ace) nil)
                           (clog:focus ace)))
-               ("a" (playground-insert-above playground cell div parent-element pane))
-               ("b" (playground-insert-below playground cell div parent-element pane))
+               ("a" (playground-insert-above playground cell
+                                             div parent-element
+                                             pane :markdown))
+               ("b" (playground-insert-below playground cell
+                                             div parent-element
+                                             pane :markdown))
                ("x" (playground-delete playground cell div))))))
       (clog:set-on-mouse-double-click
        rendered
@@ -319,7 +316,7 @@
            (setf (clog:hiddenp ace) nil)))
       ;; Configure editor view
       (setf (clog-ace:mode ace) "ace/mode/markdown")
-      (setf (clog-ace:font-size ace) 14)
+      (setf (clog-ace:font-size ace) 16)
       (clog-ace:set-option ace "minLines" "1")
       (clog-ace:set-option ace "maxLines" "Infinity")
       (clog-ace:set-option ace "enableKeyboardAccessibility" "true")
@@ -365,7 +362,7 @@
     (let* ((ace (clog-ace:create-clog-ace-element div))
            (eval-button (clog:create-button div :content "Eval")))
       (setf (clog-ace:mode ace) "ace/mode/lisp")
-      (setf (clog-ace:font-size ace) 14)
+      (setf (clog-ace:font-size ace) 16)
       (clog-ace:set-option ace "minLines" "1")
       (clog-ace:set-option ace "maxLines" "Infinity")
       (clog-ace:set-option ace "enableKeyboardAccessibility" "true")
@@ -409,11 +406,15 @@
            (declare (ignore obj))
            ;; Process key events only if the editor does not accept keyboard
            ;; input.
-           (unless (string= (clog:js-query obj "document.activeElement.className")
+           (unless (string= (clog:js-query div "document.activeElement.className")
                             "ace_text-input")
              (alexandria:switch ((getf event :key) :test #'string=)
-               ("a" (playground-insert-above playground cell div parent-element pane))
-               ("b" (playground-insert-below playground cell div parent-element pane))
+               ("a" (playground-insert-above playground cell
+                                             div parent-element
+                                             pane :lisp))
+               ("b" (playground-insert-below playground cell
+                                             div parent-element
+                                             pane :lisp))
                ("x" (playground-delete playground cell div))))))
       (clog:set-on-focus
        div
@@ -426,36 +427,54 @@
 ;; Insert and delete cells
 ;;
 
-(defun playground-insert-above (playground cell current-element parent-element pane)
+(defun playground-insert-above (playground
+                                cell
+                                current-element
+                                parent-element
+                                pane
+                                cell-type)
   (let* ((current-index (search (list cell)
                                  (playground-cells playground)
                                  :test #'eq))
-         (new-cell (make-code-cell "")))
+         (new-cell (new-empty-cell cell-type)))
     (insert-cell playground current-index new-cell)
     (with-slots (object) pane
       (clog:focus
        (create-playground-view-section
         playground new-cell parent-element pane
-        #'(lambda (el) (clog:place-before current-element el)))))))
+        #'(lambda (el) (clog:place-before current-element el))))))
+  (save-playground playground))
 
-(defun playground-insert-below (playground cell current-element parent-element pane)
+(defun playground-insert-below (playground
+                                cell
+                                current-element
+                                parent-element
+                                pane
+                                cell-type)
   (let* ((current-index (search (list cell)
                                  (playground-cells playground)
                                  :test #'eq))
-         (new-cell (make-code-cell "")))
+         (new-cell (new-empty-cell cell-type)))
     (insert-cell playground (+ 1 current-index) new-cell)
     (with-slots (object) pane
       (clog:focus
        (create-playground-view-section
         playground new-cell parent-element pane
-        #'(lambda (el) (clog:place-after current-element el)))))))
+        #'(lambda (el) (clog:place-after current-element el))))))
+  (save-playground playground))
+
+(defun new-empty-cell (cell-type)
+  (case cell-type
+    (:lisp (make-code-cell ""))
+    (:markdown (make-markdown-cell ""))))
 
 (defun playground-delete (playground cell current-element)
   (let* ((current-index (search (list cell)
                                  (playground-cells playground)
                                  :test #'eq)))
     (delete-cell playground current-index)
-    (clog:destroy current-element)))
+    (clog:destroy current-element))
+  (save-playground playground))
 
 ;;
 ;; Playground contents and playground object view (for debugging)
