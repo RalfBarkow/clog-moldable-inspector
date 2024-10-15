@@ -507,6 +507,22 @@
   padding: 5px;
   margin: 10px 0px;
 }
+.inspector-markdown-cell {
+  border-style: solid;
+  border-width: thin;
+  margin: 5px 0;
+  padding: 2px;
+}
+.inspector-markdown-cell:focus {
+  border-style: double;
+  border-width: medium;
+}
+.inspector-code-cell {
+  margin: 5px 0;
+}
+.inspector-code-cell:focus {
+  outline-style: solid;
+}
 ")
 
 ;;
