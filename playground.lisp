@@ -299,14 +299,18 @@
            ;; which allows it to receive keypress events.
        #'(lambda (obj event)
            (declare (ignore obj))
-           (alexandria:switch ((getf event :key) :test #'string=)
-             ("Enter" (unless (clog:hiddenp rendered)
-                        (setf (clog:hiddenp rendered) t)
-                        (setf (clog:hiddenp ace) nil)
-                        (clog:focus ace)))
-             ("a" (playground-insert-above playground cell div parent-element pane))
-             ("b" (playground-insert-below playground cell div parent-element pane))
-             ("x" (playground-delete playground cell div)))))
+           ;; Process key events only if the editor does not accept keyboard
+           ;; input.
+           (unless (string= (clog:js-query obj "document.activeElement.className")
+                            "ace_text-input")
+             (alexandria:switch ((getf event :key) :test #'string=)
+               ("Enter" (unless (clog:hiddenp rendered)
+                          (setf (clog:hiddenp rendered) t)
+                          (setf (clog:hiddenp ace) nil)
+                          (clog:focus ace)))
+               ("a" (playground-insert-above playground cell div parent-element pane))
+               ("b" (playground-insert-below playground cell div parent-element pane))
+               ("x" (playground-delete playground cell div))))))
       (clog:set-on-mouse-double-click
        rendered
        #'(lambda (obj event)
@@ -403,16 +407,19 @@
        ace
        #'(lambda (obj event)
            (declare (ignore obj))
-           (alexandria:switch ((getf event :key) :test #'string=)
-             ("a" (playground-insert-above playground cell div parent-element pane))
-             ("b" (playground-insert-below playground cell div parent-element pane))
-             ("x" (playground-delete playground cell div)))))
+           ;; Process key events only if the editor does not accept keyboard
+           ;; input.
+           (unless (string= (clog:js-query obj "document.activeElement.className")
+                            "ace_text-input")
+             (alexandria:switch ((getf event :key) :test #'string=)
+               ("a" (playground-insert-above playground cell div parent-element pane))
+               ("b" (playground-insert-below playground cell div parent-element pane))
+               ("x" (playground-delete playground cell div))))))
       (clog:set-on-focus
        div
        #'(lambda (obj)
            (declare (ignore obj))
            (clog:focus ace)))
-
       div)))
 
 ;;
