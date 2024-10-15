@@ -214,36 +214,52 @@
 ;; Playground view
 ;;
 
-(hv:defview playground (object t)
+;; Jupyter keyboard shortcuts:
+;; y change cell to code
+;; m change cell to markdown
+;; a insert cell above
+;; b insert cell below
+;; x cut selected cells
+
+(hv:defview playground-view (object t)
   (make-instance 'clog-view
                  :title "Playground"
                  :priority 100
-                 :create-fn #'(lambda (pane parent)
-                                (playground-view pane parent object))))
+                 :create-fn #'(lambda (pane parent-element)
+                                (create-playground-view pane parent-element))))
 
-(defun playground-view (pane parent object)
-  (let* ((pg-package (-> object ensure-playground-package))
-         (pg (-> pg-package make-playground))
-         (view (clog:create-div parent :class "inspector-playground"))
-         (sections '()))
-    (pg-package-reference pane view pg-package)
-    (clog:create-hr view)
-    (dolist (cell (playground-cells pg))
-      (push (playground-view-section pg cell view pane object) sections))
-    (setf sections (nreverse sections))
-    (when-let (first-editor (find-if #'editor? sections))
-      (clog:focus first-editor))))
+;; Suppress the view for GUI classes
+(defmethod playground ((object hv:gui-class))
+  nil)
 
-(defun editor? (element)
-  ;; class ace_editor
+(defun create-playground-view (pane parent-element)
+  (with-slots (object) pane
+    (let* ((pg-package (-> object ensure-playground-package))
+           (pg (-> pg-package make-playground))
+           (view-element (clog:create-div parent-element
+                                          :class "inspector-playground"))
+           (sections '()))
+      (pg-package-reference pane view-element pg-package)
+      (clog:create-hr view-element)
+      (dolist (cell (playground-cells pg))
+        (let ((section-element (create-playground-view-section
+                                pg cell view-element pane
+                                #'(lambda (el) (clog:place-inside-bottom-of 
+                                                view-element el)))))
+          (push section-element sections)))
+      (setf sections (nreverse sections))
+      (when-let (first-coder (find-if #'coder? sections))
+        (clog:focus first-coder)))))
+
+(defun coder? (element)
   (-<> element
        clog:css-class-name
        (str:split " " <>)
-       (member "ace_editor" <> :test #'string=)))
+       (member "inspector-code-cell" <> :test #'string=)))
 
-(defun pg-package-reference (pane parent package)
+(defun pg-package-reference (pane parent-element package)
   (with-slots (object inspector clog-obj) pane
-    (let* ((div (clog:create-div parent))
+    (let* ((div (clog:create-div parent-element))
            (_ (clog:create-span div :content "<i>Package:</i> "))
            (button (clog:create-span div
                                      :class "inspector-inspect"
@@ -258,24 +274,39 @@
              (close-panes-after inspector pane))
            (create-pane inspector package))))))
 
-(defgeneric playground-view-section (playground cell parent pane object))
+(defgeneric create-playground-view-section (playground
+                                            cell
+                                            parent-element
+                                            pane
+                                            place-fn))
 
-(defmethod playground-view-section (playground (cell markdown-cell) parent pane object)
-  (let ((div (clog:create-div parent)))
+(defmethod create-playground-view-section (playground
+                                           (cell markdown-cell)
+                                           parent-element
+                                           pane
+                                           place-fn)
+  (let ((div (clog:create-div parent-element
+                              :class "inspector-markdown-cell"
+                              :auto-place nil)))
+    (funcall place-fn div)
     (setf (clog:attribute div "tabindex") "0")
     (let* ((rendered (clog:create-div div :content (cell-html cell)))
            (ace (clog-ace:create-clog-ace-element div)))
       (setf (clog:hiddenp ace) t)
       ;; Configure rendered view
       (clog:set-on-key-press
-       div ;; It's the div that has tabindex=0, which allows it to receive keypress events
+       div ;; It's the div that has tabindex=0,
+           ;; which allows it to receive keypress events.
        #'(lambda (obj event)
            (declare (ignore obj))
-           (unless (clog:hiddenp rendered)
-             (when (string= (getf event :key) "Enter")
-               (setf (clog:hiddenp rendered) t)
-               (setf (clog:hiddenp ace) nil)
-               (clog:focus ace)))))
+           (alexandria:switch ((getf event :key) :test #'string=)
+             ("Enter" (unless (clog:hiddenp rendered)
+                        (setf (clog:hiddenp rendered) t)
+                        (setf (clog:hiddenp ace) nil)
+                        (clog:focus ace)))
+             ("a" (playground-insert-above playground cell div parent-element pane))
+             ("b" (playground-insert-below playground cell div parent-element pane))
+             ("x" (playground-delete playground cell div)))))
       (clog:set-on-mouse-double-click
        rendered
        #'(lambda (obj event)
@@ -291,7 +322,7 @@
       (clog:js-execute ace
                        (format nil "~A.renderer.setShowGutter(false)"
                                (clog-ace::js-ace ace)))
-      (clog:js-execute parent
+      (clog:js-execute parent-element
                        (format nil
                                "window.currentAceEditor = ~A;"
                                (clog-ace::js-ace ace)))
@@ -306,7 +337,7 @@
                                (clog-ace::js-ace ace)
                                (clog:html-id ace)
                                (clog:html-id rendered)))
-      (clog:set-geometry ace :width (- (clog:client-width parent) 5))
+      (clog:set-geometry ace :width (- (clog:client-width parent-element) 5))
       (setf (clog-ace:text-value ace) (cell-markdown cell))
       (clog-ace:resize ace)
       (clog:set-on-change
@@ -318,53 +349,106 @@
            (save-playground playground))))
     div))
 
-(defmethod playground-view-section (playground (cell code-cell) parent pane object)
-  (let* ((ace (clog-ace:create-clog-ace-element parent))
-         (eval-button (clog:create-button parent :content "Eval")))
-    (setf (clog-ace:mode ace) "ace/mode/lisp")
-    (setf (clog-ace:font-size ace) 14)
-    (clog-ace:set-option ace "minLines" "1")
-    (clog-ace:set-option ace "maxLines" "Infinity")
-    (clog-ace:set-option ace "enableKeyboardAccessibility" "true")
-    (clog:js-execute ace
-                     (format nil "~A.renderer.setShowGutter(false)"
-                             (clog-ace::js-ace ace)))
-    (clog:set-geometry ace :width (- (clog:client-width parent) 5))
-    (setf (clog-ace:text-value ace) (cell-code cell))
-    (clog-ace:resize ace)
-    (clog:set-on-mouse-click
-     eval-button
-     #'(lambda (obj event)
-         (declare (ignore obj))
-         (let* ((selection (clog-ace:selected-text ace))
-                (text (if (zerop (length selection))
-                          (clog-ace:text-value ace)
-                          selection)))
-           (with-slots (inspector) pane
-             (unless (getf event :shift-key)
-               (close-panes-after inspector pane))
-             (create-pane inspector (-> text
-                                        (eval-in-context object)))))))
-    (clog:set-on-change
-     ace
-     #'(lambda (obj)
-         (declare (ignore obj))
-         (setf (cell-code cell) (clog-ace:text-value ace))
-         (save-playground playground)))
-    (clog:js-execute ace
-                     (format nil
-                             "~A.commands.addCommand(
+(defmethod create-playground-view-section (playground
+                                           (cell code-cell)
+                                           parent-element
+                                           pane
+                                           place-fn)
+  (let ((div (clog:create-div parent-element
+                              :class "inspector-code-cell"
+                              :auto-place nil)))
+    (funcall place-fn div)
+    (let* ((ace (clog-ace:create-clog-ace-element div))
+           (eval-button (clog:create-button div :content "Eval")))
+      (setf (clog-ace:mode ace) "ace/mode/lisp")
+      (setf (clog-ace:font-size ace) 14)
+      (clog-ace:set-option ace "minLines" "1")
+      (clog-ace:set-option ace "maxLines" "Infinity")
+      (clog-ace:set-option ace "enableKeyboardAccessibility" "true")
+      (clog:js-execute ace
+                       (format nil "~A.renderer.setShowGutter(false)"
+                               (clog-ace::js-ace ace)))
+      (clog:set-geometry ace :width (- (clog:client-width parent-element) 5))
+      (setf (clog-ace:text-value ace) (cell-code cell))
+      (clog-ace:resize ace)
+      (clog:set-on-mouse-click
+       eval-button
+       #'(lambda (obj event)
+           (declare (ignore obj))
+           (let* ((selection (clog-ace:selected-text ace))
+                  (text (if (zerop (length selection))
+                            (clog-ace:text-value ace)
+                            selection)))
+             (with-slots (inspector object) pane
+               (unless (getf event :shift-key)
+                 (close-panes-after inspector pane))
+               (create-pane inspector (-> text
+                                          (eval-in-context object)))))))
+      (clog:set-on-change
+       ace
+       #'(lambda (obj)
+           (declare (ignore obj))
+           (setf (cell-code cell) (clog-ace:text-value ace))
+           (save-playground playground)))
+      (clog:js-execute ace
+                       (format nil
+                               "~A.commands.addCommand(
                                    {name: \"evalLisp\",
                                     bindKey: \"Shift-Enter\",
                                     exec: function(editor) {
                                        clog['~A'].click();}});"
-                             (clog-ace::js-ace ace)
-                             (clog:html-id eval-button)))
-    ace))
+                               (clog-ace::js-ace ace)
+                               (clog:html-id eval-button)))
+      (clog:set-on-key-press
+       ace
+       #'(lambda (obj event)
+           (declare (ignore obj))
+           (alexandria:switch ((getf event :key) :test #'string=)
+             ("a" (playground-insert-above playground cell div parent-element pane))
+             ("b" (playground-insert-below playground cell div parent-element pane))
+             ("x" (playground-delete playground cell div)))))
+      (clog:set-on-focus
+       div
+       #'(lambda (obj)
+           (declare (ignore obj))
+           (clog:focus ace)))
 
-;; Suppress the view for GUI classes
-(defmethod playground ((object hv:gui-class))
-  nil)
+      div)))
+
+;;
+;; Insert and delete cells
+;;
+
+(defun playground-insert-above (playground cell current-element parent-element pane)
+  (let* ((current-index (search (list cell)
+                                 (playground-cells playground)
+                                 :test #'eq))
+         (new-cell (make-code-cell "")))
+    (insert-cell playground current-index new-cell)
+    (with-slots (object) pane
+      (clog:focus
+       (create-playground-view-section
+        playground new-cell parent-element pane
+        #'(lambda (el) (clog:place-before current-element el)))))))
+
+(defun playground-insert-below (playground cell current-element parent-element pane)
+  (let* ((current-index (search (list cell)
+                                 (playground-cells playground)
+                                 :test #'eq))
+         (new-cell (make-code-cell "")))
+    (insert-cell playground (+ 1 current-index) new-cell)
+    (with-slots (object) pane
+      (clog:focus
+       (create-playground-view-section
+        playground new-cell parent-element pane
+        #'(lambda (el) (clog:place-after current-element el)))))))
+
+(defun playground-delete (playground cell current-element)
+  (let* ((current-index (search (list cell)
+                                 (playground-cells playground)
+                                 :test #'eq)))
+    (delete-cell playground current-index)
+    (clog:destroy current-element)))
 
 ;;
 ;; Playground contents and playground object view (for debugging)
