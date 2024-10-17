@@ -10,6 +10,7 @@
 
 (defclass inspector ()
   ((panes :accessor inspector-panes :initform (fset:empty-seq))
+   (active-pane :accessor inspector-active-pane :initform nil)
    (clog-obj :accessor clog-obj  :initarg :clog-obj)))
 
 (defun create-inspector (parent-obj)
@@ -90,26 +91,37 @@
 ;;
 
 (defmethod add-pane ((inspector inspector) pane)
-  (with-slots (panes) inspector
-    (callf panes #'fset:with-last pane)))
+  (with-slots (panes active-pane) inspector
+    (callf panes #'fset:with-last pane)
+    (setf active-pane pane)))
 
 (defmethod close-pane ((inspector inspector) (pane pane))
-  (with-slots (panes) inspector
+  (with-slots (panes active-pane) inspector
     (let ((index (fset:position pane panes :test #'eq)))
       (some-> (fset:@ panes index)
               clog-obj
               clog:destroy)
-      (callf panes #'fset:less index))))
+      (callf panes #'fset:less index)
+      (when (eq pane active-pane)
+        ;; make the pane to the left active, or else the leftmost pane
+        (setf active-pane 
+              (if (= 0 (fset:size panes))
+                  nil
+                  (fset:@ panes (max 0 (- index 1)))))
+        (when active-pane
+          (clog:focus (clog-obj active-pane)))))))
 
 (defmethod close-panes-after ((inspector inspector) (pane pane))
-  (with-slots (panes) inspector
+  (with-slots (panes active-pane) inspector
     (let ((index (fset:position pane panes :test #'eq)))
       (when index
         (loop for i from (- (fset:size panes) 1) above index
               do (-> (fset:@ panes i)
                      clog-obj
                      clog:destroy))
-        (setf panes (fset:subseq panes 0 (+ 1 index)))))))
+        (setf panes (fset:subseq panes 0 (+ 1 index)))))
+    (setf active-pane pane)
+    (clog:focus (clog-obj active-pane))))
 
 (defmethod minimize-pane ((inspector inspector) (pane pane))
   (with-slots (panes) inspector
@@ -139,6 +151,8 @@
                              :object object)))
     (setf (clog-obj pane) (clog:create-div (clog-obj inspector)
                                            :class "inspector-pane"))
+    (setf (clog:attribute (clog-obj pane) "tabindex") "0")
+    (clog:focus (clog-obj pane))
     (load-views pane)
     (create-dom pane)
     (add-pane inspector pane)
@@ -347,6 +361,9 @@
 
 (defparameter *css*
 "
+*:focus {
+    outline: none;
+}
 .inspector {
   display: flex;
   justify-content: start;
@@ -367,6 +384,11 @@
   margin: 0px 10px;
   border: 1px solid #ccc;
   box-sizing:border-box;
+}
+.inspector-pane:focus {
+  outline-style: solid;
+  outline-color: #888;
+  outline-width: thick;
 }
 .inspector-pane .inspector-minimize-button {
   display: none;
@@ -514,8 +536,9 @@
   padding: 2px;
 }
 .inspector-markdown-cell:focus {
+  outline: none;
   border-style: double;
-  border-width: medium;
+  border-width: thick;
 }
 .inspector-code-cell {
   margin: 5px 0;
