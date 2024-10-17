@@ -361,13 +361,16 @@
 
 (defparameter *css*
 "
-*:focus {
-    outline: none;
+button {
+  font-size: 100%;
+  font-family: inherit;
+  border: 0;
+  padding: 0;
 }
 .inspector {
   display: flex;
   justify-content: start;
-  Height: 99vh;
+  height: 99vh;
   overflow: auto;
 }
 .inspector-error {
@@ -422,11 +425,14 @@
   overflow-x: hidden;
   flex-shrink: 5;
 }
+.inspector-title-bar .inspector-title:focus {
+  background-color: #999;
+}
 .inspector-title-bar .inspector-title-bar-separator {
   margin-left: auto;
 }
 .inspector-title-bar .inspector-button {
-  background-color: inherit;
+  background-color: #ccc;
   flex-shrink: 0;
   float: right;
   border: none;
@@ -434,33 +440,49 @@
   cursor: pointer;
   padding: 0px 5px;
 }
+.inspector-title-bar .inspector-button:focus {
+  background-color: #999;
+}
 .inspector-title-bar .inspector-title-bar-action-buttons {
   flex-shrink: 0;
   float: right;
 }
 .inspector-title-bar .inspector-action {
   color: black;
-  background-color: white;
+  background-color: #fff;
+}
+.inspector-title-bar .inspector-action:focus {
+  background-color: #ddd;
 }
 .inspector-title-bar .inspector-action-active {
   color: white;
   background-color: black;
 }
 .inspector-title-bar-class {
+  background-color: #ccc;
+  border: none;
+  outline: none;
   cursor: pointer;
-  display: inline;
   padding: 0px 5px;
 }
 .inspector-title-bar-class:hover {
   background-color: #aaa;
 }
+.inspector-title-bar-class:focus {
+  background-color: #aaa;
+}
 .inspector-title-bar-object {
-  cursor: pointer;
-  display: inline;
+  background-color: #ccc;
   overflow: hidden;
+  border: none;
+  outline: none;
+  cursor: pointer;
   padding: 0px 5px;
 }
 .inspector-title-bar-object:hover {
+  background-color: #aaa;
+}
+.inspector-title-bar-object:focus {
   background-color: #aaa;
 }
 .inspector-title-bar-action-buttons {
@@ -480,6 +502,9 @@
   padding: 5px 6px;
 }
 .inspector-tabs button:hover {
+  background-color: #ddd;
+}
+.inspector-tabs button:focus {
   background-color: #ddd;
 }
 .inspector-tabs button.active {
