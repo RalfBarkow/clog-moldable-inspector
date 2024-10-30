@@ -450,6 +450,9 @@ button {
 .inspector-title-bar .inspector-action {
   color: black;
   background-color: #fff;
+  padding: 2px 2px;
+  border-style: solid;
+  border-width: 1px;
 }
 .inspector-title-bar .inspector-action:focus {
   background-color: #ddd;
