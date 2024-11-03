@@ -382,7 +382,7 @@ button {
 }
 .inspector-pane {
   flex-basis: 600px;
-  min-width: 600px;
+  min-width: min(600px, 95%);
   height: 100%;
   margin: 0px 10px;
   border: 1px solid #ccc;
