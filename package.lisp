@@ -13,4 +13,4 @@
            :clog-inspect-package
            :clog-inspect-system
            :clog-inspect-class
-           :tutorial))
+           :tutorial :*tutorial*))
