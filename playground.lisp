@@ -66,7 +66,6 @@
                (3bmd:print-doc-to-stream <> s :format :html)))))
 
 (defun make-empty-playground (package)
-  (declare (ignore package))
   (make-instance 'playground
                  :package package
                  :cells (list
