@@ -122,7 +122,7 @@
 ;;
 
 ;; Redefine methods from html-inspector-views
-(hv:defview hvs:source (object function)
+(hv:defview hvs:👀source (object function)
   (multiple-value-bind (pathname offset)
       (hvs::source-code-location object)
     (when (and pathname offset)
@@ -133,7 +133,7 @@
                                     (declare (ignore pane))
                                     (ace-source-view parent-element pathname offset))))))
 
-(hv:defview hvs:source (object class)
+(hv:defview hvs:👀source (object class)
   (multiple-value-bind (pathname offset)
       (hvs::source-code-location object)
     (when (and pathname offset)
@@ -144,7 +144,7 @@
                                     (declare (ignore pane))
                                     (ace-source-view parent-element pathname offset))))))
 
-(hv:defview hvs:source (object method)
+(hv:defview hvs:👀source (object method)
   (multiple-value-bind (pathname offset)
       (hvs::source-code-location object)
     (when (and pathname offset)
@@ -155,7 +155,7 @@
                                     (declare (ignore pane))
                                     (ace-source-view parent-element pathname offset))))))
 
-(hv:defview hvs:source (object package)
+(hv:defview hvs:👀source (object package)
   (multiple-value-bind (pathname offset)
       (hvs::source-code-location object)
     (when (and pathname offset)
@@ -202,7 +202,7 @@
           (-> element clog:html-tag str:downcase)
           (clog:html-id element)))
 
-(hv:defview tree (element clog:clog-element)
+(hv:defview 👀tree (element clog:clog-element)
   (hv:lazy-html-view :title "Tree" :priority 1
     (hv:html
       (when-let (body (clog:connection-body element))
@@ -224,7 +224,7 @@
            (:h4 "Children")
            (hv:html-table (child-elements element))))))))
 
-(hv:defview html (element clog:clog-element)
+(hv:defview 👀html (element clog:clog-element)
     (hv:html-code-view (hv:thunk (or (clog:outer-html element) ""))
                        :title "HTML" :priority 5))
 
@@ -233,7 +233,7 @@
 ;; because it easily fills the heap on the Lisp side.
 ;;
 
-;; (hv:defview clog-objects (document clog:clog-document)
+;; (hv:defview 👀clog-objects (document clog:clog-document)
 ;;   (when-let (ids (-<> document
 ;;                    (clog:js-query "Object.getOwnPropertyNames(clog)")
 ;;                    (str:split "," <>)

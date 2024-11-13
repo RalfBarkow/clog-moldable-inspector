@@ -19,7 +19,7 @@
 ;; Views
 ;;
 
-(hv:defview overview (object tutorial)
+(hv:defview 👀overview (object tutorial)
   (hv:lazy-html-view :title "Overview" :priority 1
     (hv:html
       (:h4 (hv:esc "What is a moldable inspector?"))
@@ -59,7 +59,7 @@ image."))
            (:li (hv:object-ref #'clog-inspect-system :highlight t))
            (:li (hv:object-ref #'clog-inspect-class :highlight t))))))
 
-(hv:defview interface (object tutorial)
+(hv:defview 👀interface (object tutorial)
   (hv:lazy-html-view :title "Interface" :priority 2
     (hv:html
       (:h4 (hv:esc "Navigation"))
@@ -106,7 +106,7 @@ textual representation, and the three buttons) to inspect the pane object.
 This provides access to the title bar, the views, and the CLOG proxy object
 for the DOM element representing the pane.")))))
 
-(hv:defview views (object tutorial)
+(hv:defview 👀views (object tutorial)
   (hv:lazy-html-view :title "Views" :priority 3
     (hv:html
       (:h4 (hv:esc "Standard views"))
@@ -160,7 +160,7 @@ packages that you use."))
                       (hv:esc ", whose views provide a GUI layer on top of
 the Quicklisp API.")))))
 
-(hv:defview actions (object tutorial)
+(hv:defview 👀actions (object tutorial)
   (hv:lazy-html-view :title "Actions" :priority 4
     (hv:html
       (:h4 (hv:esc "Action buttons"))
@@ -182,7 +182,7 @@ thunk that represents the action. Try it on the \"copy\" button!"))
 the return value of the action thunk is inspected in a new pane. The
 arrow buttons in each object's \"Operations\" view are good examples.")))))
 
-(hv:defview writing-views (object tutorial)
+(hv:defview 👀writing-views (object tutorial)
   (hv:lazy-html-view :title "Writing views" :priority 5
     (hv:html
       (:h4 (hv:esc "View objects"))
@@ -250,7 +250,7 @@ implementation calls ")
 In most cases, specializing this function is sufficient. Check out its
 \"Methods\" view to see examples!")))))
 
-(hv:defview forms (object tutorial)
+(hv:defview 👀forms (object tutorial)
   (hv:lazy-html-view :title "Forms" :priority 6
     (let ((a-text (hv:input-id))
           (a-search (hv:input-id))

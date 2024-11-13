@@ -27,7 +27,7 @@
 (defmethod hv:text-representation ((inspector inspector))
   (format nil "Inspector with ~d panes" (fset:size (inspector-panes inspector))))
 
-(hv:defview panes (inspector inspector)
+(hv:defview 👀panes (inspector inspector)
   (-<> inspector
        inspector-panes
        (fset:convert 'list <>)
@@ -57,7 +57,7 @@
 (defmethod hv:text-representation ((pane pane))
   (format nil "Pane: ~a" (hv:text-representation (pane-object pane))))
 
-(hv:defview title-bar (pane pane)
+(hv:defview 👀title-bar (pane pane)
   (with-slots (title-bar action-buttons) pane
     (hv:lazy-html-view :title "Title bar" :priority 1
       (hv:html
@@ -73,7 +73,7 @@
                    (:span :class "inspector-inspect"
                       (cl-who:str ab-html))))))))))
 
-(hv:defview views (pane pane)
+(hv:defview 👀views (pane pane)
   (let ((views (-> pane pane-views))
         (view-elements (-> pane clog-obj child-elements third child-elements)))
     (hv:lazy-html-view :title "Views" :priority 2

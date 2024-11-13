@@ -213,7 +213,7 @@
 ;; Playground view
 ;;
 
-(hv:defview playground-view (object t)
+(hv:defview 👀playground (object t)
   (make-instance 'clog-view
                  :title "Playground"
                  :priority 100
@@ -479,23 +479,23 @@
 ;; Playground contents and playground object view (for debugging)
 ;;
 
-;; (hv:defview playground-markdown-view (object t)
-;;   (hv:rename-view (hvs:content (-> object
-;;                                    ensure-playground-package
-;;                                    playground-cache-pathname))
+;; (hv:defview 👀playground-markdown (object t)
+;;   (hv:rename-view (hvs:👀content (-> object
+;;                                     ensure-playground-package
+;;                                     playground-cache-pathname))
 ;;                   :title "PG Markdown" :priority 101))
 
-;; (hv:defview playground-parsed-view (object t)
+;; (hv:defview 👀playground-parsed (object t)
 ;;   (let ((file (-> object ensure-playground-package playground-cache-pathname)))
 ;;     (when (probe-file file)
-;;       (hv:rename-view (hv:items (-> file
-;;                                     uiop:read-file-string
-;;                                     parse-markdown))
+;;       (hv:rename-view (hv:👀items (-> file
+;;                                      uiop:read-file-string
+;;                                      parse-markdown))
 ;;                       :title "PG Parse tree" :priority 102))))
 
-;; (hv:defview playground-cell-view (object t)
-;;   (hv:rename-view (hv:items (-> object
-;;                                 ensure-playground-package
-;;                                 make-playground
-;;                                 playground-cells))
+;; (hv:defview 👀playground-cell (object t)
+;;   (hv:rename-view (hv:👀items (-> object
+;;                                  ensure-playground-package
+;;                                  make-playground
+;;                                  playground-cells))
 ;;                   :title "PG cells" :priority 103))
