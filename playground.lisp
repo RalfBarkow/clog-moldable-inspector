@@ -480,22 +480,22 @@
 ;;
 
 ;; (hv:defview 👀playground-markdown (object t)
-;;   (hv:rename-view (hvs:👀content (-> object
-;;                                     ensure-playground-package
-;;                                     playground-cache-pathname))
-;;                   :title "PG Markdown" :priority 101))
+;;   (hv:rename (hvs:👀content (-> object
+;;                                ensure-playground-package
+;;                                playground-cache-pathname))
+;;              :title "PG Markdown" :priority 101))
 
 ;; (hv:defview 👀playground-parsed (object t)
 ;;   (let ((file (-> object ensure-playground-package playground-cache-pathname)))
 ;;     (when (probe-file file)
-;;       (hv:rename-view (hv:👀items (-> file
-;;                                      uiop:read-file-string
-;;                                      parse-markdown))
-;;                       :title "PG Parse tree" :priority 102))))
+;;       (hv:rename (hv:👀items (-> file
+;;                                 uiop:read-file-string
+;;                                 parse-markdown))
+;;                  :title "PG Parse tree" :priority 102))))
 
 ;; (hv:defview 👀playground-cell (object t)
-;;   (hv:rename-view (hv:👀items (-> object
-;;                                  ensure-playground-package
-;;                                  make-playground
-;;                                  playground-cells))
-;;                   :title "PG cells" :priority 103))
+;;   (hv:rename (hv:👀items (-> object
+;;                             ensure-playground-package
+;;                             make-playground
+;;                             playground-cells))
+;;              :title "PG cells" :priority 103))
