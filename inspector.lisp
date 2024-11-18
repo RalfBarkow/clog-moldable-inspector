@@ -574,6 +574,9 @@ button {
 .inspector-code-cell:focus {
   outline-style: solid;
 }
+pre {
+  margin: 0 0;
+}
 ")
 
 ;;
