@@ -28,7 +28,7 @@
                    (format nil
                            "window.currentInspectorView = document.getElementById(\"~a\");"
                            (clog:html-id parent-element)))
-  (dolist (asset (hv:view-assets view))
+  (dolist (asset (reverse (hv:view-assets view)))
     (case (car asset)
       (:js (clog:load-script
             (clog:html-document (clog:connection-body parent-element))
