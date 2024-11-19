@@ -52,7 +52,7 @@
 (defgeneric minimize (pane))
 (defgeneric maximize (pane))
 (defgeneric refresh (pane))
-(defgeneric select-view (pane view-index))
+(defgeneric select-view (pane view-index-or-title))
 
 (defmethod hv:text-representation ((pane pane))
   (format nil "Pane: ~a" (hv:text-representation (pane-object pane))))
@@ -142,7 +142,7 @@
 ;; Methods for pane operations
 ;;
 
-(defun create-pane (inspector object)
+(defun create-pane (inspector object &key (select 0))
   (with-slots (panes) inspector
     (fset:do-seq (some-pane panes)
       (minimize some-pane)))
@@ -156,7 +156,7 @@
     (load-views pane)
     (create-dom pane)
     (add-pane inspector pane)
-    (select-view pane 0)
+    (select-view pane select)
     pane))
 
 (defun load-views (pane)
@@ -195,22 +195,29 @@
         until (string= (clog:html-id child) "undefined")
         collect child))
 
-(defmethod select-view ((pane pane) view-index)
+(defmethod select-view ((pane pane) view-index-or-title)
   (with-slots (clog-obj views tab-ids view-ids active-view) pane
-    (loop for view-id in view-ids
-          for tab-id in tab-ids
-          for index from 0
-          do (let ((active? (equal index view-index))
-                   (tab (clog:attach-as-child clog-obj tab-id)))
-               (if active?
-                   (clog:add-class tab "active")
-                   (clog:remove-class tab "active"))
-               (setf (clog:hiddenp (clog:attach-as-child clog-obj view-id))
-                     (not active?))))
-    (let ((view-element (clog:attach-as-child clog-obj (nth view-index view-ids))))
-      (when (string= (-> view-element clog:first-child clog:html-id) "undefined")
-        (create-view-element pane view-element (nth view-index views))))
-    (setf active-view view-index)))
+    (let ((view-index 0))
+      (if (numberp view-index-or-title)
+          (setf view-index view-index-or-title)
+          (loop for view in views
+                for index from 0
+                do (when (string= (hv:view-title view) view-index-or-title)
+                     (setf view-index index))))
+      (loop for view-id in view-ids
+            for tab-id in tab-ids
+            for index from 0
+            do (let ((active? (equal index view-index))
+                     (tab (clog:attach-as-child clog-obj tab-id)))
+                 (if active?
+                     (clog:add-class tab "active")
+                     (clog:remove-class tab "active"))
+                 (setf (clog:hiddenp (clog:attach-as-child clog-obj view-id))
+                       (not active?))))
+      (let ((view-element (clog:attach-as-child clog-obj (nth view-index view-ids))))
+        (when (string= (-> view-element clog:first-child clog:html-id) "undefined")
+          (create-view-element pane view-element (nth view-index views))))
+      (setf active-view view-index))))
 
 ;;
 ;; Create the DOM representation of a pane
@@ -290,7 +297,7 @@
                           (progn
                             (unless (getf event :shift-key)
                               (close-panes-after inspector pane))
-                            (create-pane inspector view*))
+                            (create-pane inspector view* :select "Source code"))
                           (progn
                             (select-view pane index*)))))))
       tabs)))
@@ -303,17 +310,21 @@
 (defun set-object-references (pane element references)
   (with-slots (object inspector clog-obj) pane
     (dolist (ref references)
-      (let ((target (cdr ref))
-            (ref-element (clog:attach-as-child element (car ref)))
-            (ref-type (first (str:split "-" (car ref)))))
+      (let* ((target (cdr ref))
+             (ref-element (clog:attach-as-child element (car ref)))
+             (html-id-parts (str:split "-" (car ref)))
+             (ref-type (first html-id-parts)))
         (cond ((string= ref-type "inspect")
-               (clog:set-on-mouse-click
-                ref-element
-                #'(lambda (obj event)
-                    (declare (ignore obj))
-                    (unless (getf event :shift-key)
-                      (close-panes-after inspector pane))
-                    (create-pane inspector target))))
+               (let ((view-ref nil))
+                 (when (eql (length html-id-parts) 3)
+                   (setf view-ref (hv:decode-base32 (third html-id-parts))))
+                 (clog:set-on-mouse-click
+                  ref-element
+                  #'(lambda (obj event)
+                      (declare (ignore obj))
+                      (unless (getf event :shift-key)
+                        (close-panes-after inspector pane))
+                      (create-pane inspector target :select view-ref)))))
               ((string= ref-type "action")
                (clog:set-on-mouse-click
                 ref-element
