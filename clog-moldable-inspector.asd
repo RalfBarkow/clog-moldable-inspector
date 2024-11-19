@@ -10,8 +10,6 @@
   :serial t
   :depends-on (#:clog #:clog-ace
                #:3bmd #:3bmd-ext-code-blocks
-               #:cl-base32
-               #:flexi-streams
                #:fset
                #:html-inspector-views
                #:html-inspector-views/standard

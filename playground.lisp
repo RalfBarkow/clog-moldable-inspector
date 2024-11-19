@@ -197,11 +197,10 @@
 
 (defun playground-cache-pathname (package)
   (-<> package
-       package-name
-       (flexi-streams:string-to-octets :external-format :utf-8)
-       cl-base32:bytes-to-base32
-       (str:concat <> ".md")
-       (merge-pathnames (playground-cache-directory))))
+    package-name
+    hv:encode-base32
+    (str:concat <> ".md")
+    (merge-pathnames (playground-cache-directory))))
 
 (defun make-playground (package)
   (let ((pathname (playground-cache-pathname package)))
