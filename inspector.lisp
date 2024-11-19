@@ -540,10 +540,10 @@ button {
   background-color: #ddd;
 }
 .inspector-inspect.inspector-highlight {
-  background-color: #f0f0f0f0;
+  background-color: #ddd;
 }
 .inspector-inspect.inspector-highlight:hover {
-  background-color: #ddd;
+  background-color: #bbb;
 }
 .inspector-table {
   white-space: nowrap;
