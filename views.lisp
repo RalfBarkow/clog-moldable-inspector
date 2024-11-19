@@ -90,31 +90,31 @@
               (clog-ace:get-mode-from-extension ace-element pathname)))
     (setf (clog-ace:read-only-p ace-element) t)))
 
-(defmethod hvs:file-content ((type (eql :lisp)) pathname)
+(defmethod hvs:file-content-view ((type (eql :lisp)) pathname)
   (text-view pathname "lisp"))
 
-(defmethod hvs:file-content ((type (eql :asd)) pathname)
+(defmethod hvs:file-content-view ((type (eql :asd)) pathname)
   (text-view pathname "lisp"))
 
-(defmethod hvs:file-content ((type (eql :md)) pathname)
+(defmethod hvs:file-content-view ((type (eql :md)) pathname)
   (text-view pathname "markdown"))
 
-(defmethod hvs:file-content ((type (eql :txt)) pathname)
+(defmethod hvs:file-content-view ((type (eql :txt)) pathname)
   (text-view pathname "text"))
 
-(defmethod hvs:file-content ((type (eql :html)) pathname)
+(defmethod hvs:file-content-view ((type (eql :html)) pathname)
   (text-view pathname "html"))
 
-(defmethod hvs:file-content ((type (eql :js)) pathname)
+(defmethod hvs:file-content-view ((type (eql :js)) pathname)
   (text-view pathname "javascript"))
 
-(defmethod hvs:file-content ((type (eql :css)) pathname)
+(defmethod hvs:file-content-view ((type (eql :css)) pathname)
   (text-view pathname "css"))
 
-(defmethod hvs:file-content ((type (eql :txt)) pathname)
+(defmethod hvs:file-content-view ((type (eql :txt)) pathname)
   (text-view pathname "text"))
 
-(defmethod hvs:file-content ((type (eql :texi)) pathname)
+(defmethod hvs:file-content-view ((type (eql :texi)) pathname)
   (text-view pathname "text"))
 
 ;;
