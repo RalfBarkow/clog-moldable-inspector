@@ -376,7 +376,7 @@ button {
   flex-flow: row nowrap;
   justify-content: start;
   /* End of flex container properties */
-  height: 100vh;
+  height: 98vh;
   overflow: auto hidden;
 }
 .inspector-error {
