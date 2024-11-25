@@ -225,21 +225,13 @@
 
 (defun create-dom (pane)
   (with-slots (clog-obj object views view-ids) pane
-    (let* ((title-bar (create-title-bar pane))
+    (let* ((parent (clog:parent-element clog-obj))
+           (title-bar (create-title-bar pane))
            (tab-bar (create-tabs pane))
-           (body (clog:create-div clog-obj :class "inspector-body"))
-           (parent (clog:parent-element clog-obj))
-           (height (- (clog:height clog-obj)
-                      (clog:offset-height title-bar)
-                      (clog:offset-height tab-bar))))
+           (body (clog:create-div clog-obj :class "inspector-body")))
+      (declare (ignore title-bar tab-bar))
       (dolist (id view-ids)
-        (let ((view-element (clog:create-div body
-                                             :html-id id
-                                             :class "inspector-view")))
-          ;; The 10 pixels account for the padding for
-          ;; inspector-view in the CSS. There doesn't seem
-          ;; to be a way to retrieve this value via CLOG.
-          (setf (clog:height view-element) (- height 10))))
+        (clog:create-div body :html-id id :class "inspector-view"))
       (setf (clog:scroll-left parent)
             (- (clog:scroll-width parent) (clog:client-width parent))))))
 
@@ -379,10 +371,13 @@ button {
   padding: 0;
 }
 .inspector {
+  /* Flex container properties, items are inspector-pane */
   display: flex;
+  flex-flow: row nowrap;
   justify-content: start;
-  height: 99vh;
-  overflow: auto;
+  /* End of flex container properties */
+  height: 100vh;
+  overflow: auto hidden;
 }
 .inspector-error {
   color: red;
@@ -392,12 +387,18 @@ button {
   padding: 5px 0px;
 }
 .inspector-pane {
+  /* Flex item properties, container is inspector */
   flex-basis: 600px;
   min-width: min(600px, 95%);
+  /* End of flex item properties */
   height: 100%;
   margin: 0px 10px;
   border: 1px solid #ccc;
   box-sizing:border-box;
+  /* Flex container properties, items are title-bar, tabs, and body */
+  display: flex;
+  flex-flow: column nowrap;
+  /* End of flex container properties */
 }
 .inspector-pane:focus {
   outline-style: solid;
@@ -424,16 +425,22 @@ button {
   display: none;
 }
 .inspector-title-bar {
+  /* Flex item properties, container is inspector-pane */
+  flex: 0 0 auto;
+  /* End of flex item properties */
+  /* Flex container properties,
+     items are title-bar-class, title-bar-object, and title-bar-action-buttons */
   display: flex;
-  flex-wrap: nowrap;
+  flex-flow: row nowrap;
   justify-content: start;
   align-items: center;
+  /* End of flex container properties */
   background-color: #ccc;
   padding: 5px 6px;
   white-space: nowrap;
 }
 .inspector-title-bar .inspector-title {
-  overflow-x: hidden;
+  overflow: hidden;
   flex-shrink: 5;
 }
 .inspector-title-bar .inspector-title:focus {
@@ -503,6 +510,9 @@ button {
   padding: 0px 5px;
 }
 .inspector-tabs {
+  /* Flex item properties, container is inspector-pane */
+  flex: 0 0 auto;
+  /* End of flex item properties */
   overflow: hidden;
   border: 1px solid #ccc;
   background-color: #f1f1f1;
@@ -525,10 +535,14 @@ button {
   background-color: #ccc;
 }
 .inspector-body {
+  /* Flex item properties, container is inspector-pane */
+  flex: 1 1 auto;
+  /* End of flex item properties */
+  overflow: hidden auto;
   padding: 5px;
 }
 .inspector-view {
-  overflow: auto;
+  height: 100%;
 }
 .inspector-inspect {
   background-color: inherit;
