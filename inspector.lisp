@@ -538,7 +538,7 @@ button {
   /* Flex item properties, container is inspector-pane */
   flex: 1 1 auto;
   /* End of flex item properties */
-  overflow: hidden auto;
+  overflow: auto;
   padding: 5px;
 }
 .inspector-view {
