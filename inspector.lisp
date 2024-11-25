@@ -588,6 +588,35 @@ button {
 pre {
   margin: 0 0;
 }
+lisp-toplevel[highlight] {
+  display: block;
+  background-color: #ddd;
+}
+lisp-number, lisp-character, lisp-string, lisp-pathname, lisp-array {
+  color:#800;
+}
+lisp-keyword, lisp-uninterned-symbol {
+  color:#397300;
+}
+lisp-symbol[package=\"COMMON-LISP\"], lisp-symbol[package=\"CL\"] {
+  font-weight:700;
+}
+lisp-symbol a {
+  text-decoration: none;
+  color: inherit;
+}
+lisp-symbol a:hover {
+  background-color: #ddd;
+}
+lisp-symbol[id]:hover {
+  background-color: #ddd;
+}
+lisp-toplevel[highlight] a:hover {
+  background-color: #bbb;
+}
+lisp-toplevel[highlight] lisp-symbol[id]:hover {
+  background-color: #bbb;
+}
 ")
 
 ;;
