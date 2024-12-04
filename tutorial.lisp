@@ -20,7 +20,7 @@
 ;;
 
 (hv:defview 👀overview (object tutorial)
-  (hv:lazy-html-view :title "Overview" :priority 1
+  (hv:html-view :title "Overview" :priority 1
     (hv:html
       (:h4 (hv:esc "What is a moldable inspector?"))
       (:p (hv:esc "As a Common Lisp user, you have probably seen an inspector
@@ -60,7 +60,7 @@ image."))
            (:li (hv:object-ref #'clog-inspect-class :highlight t))))))
 
 (hv:defview 👀interface (object tutorial)
-  (hv:lazy-html-view :title "Interface" :priority 2
+  (hv:html-view :title "Interface" :priority 2
     (hv:html
       (:h4 (hv:esc "Navigation"))
       (:p (hv:esc "Each pane of the inspector shows all the views for one object.
@@ -107,7 +107,7 @@ This provides access to the title bar, the views, and the CLOG proxy object
 for the DOM element representing the pane.")))))
 
 (hv:defview 👀views (object tutorial)
-  (hv:lazy-html-view :title "Views" :priority 3
+  (hv:html-view :title "Views" :priority 3
     (hv:html
       (:h4 (hv:esc "Standard views"))
       (:p (hv:esc "All standard objects (i.e. all except GUI objects) have four
@@ -161,7 +161,7 @@ packages that you use."))
 the Quicklisp API.")))))
 
 (hv:defview 👀actions (object tutorial)
-  (hv:lazy-html-view :title "Actions" :priority 4
+  (hv:html-view :title "Actions" :priority 4
     (hv:html
       (:h4 (hv:esc "Action buttons"))
       (:p (hv:esc "You can put action buttons anywhere in a view.
@@ -183,7 +183,7 @@ the return value of the action thunk is inspected in a new pane. The
 arrow buttons in each object's \"Operations\" view are good examples.")))))
 
 (hv:defview 👀writing-views (object tutorial)
-  (hv:lazy-html-view :title "Writing views" :priority 5
+  (hv:html-view :title "Writing views" :priority 5
     (hv:html
       (:h4 (hv:esc "View objects"))
       (:p (hv:esc "A view defined by ")
@@ -216,12 +216,12 @@ to read its ")
           (:a :href "https://edicl.github.io/cl-who/" (hv:esc "manual"))
           (hv:esc "."))
       (:p (hv:esc "Most HTML views actually use the subclass ")
-          (hv:object-ref (find-class 'hv:lazy-html-view) :highlight t)
+          (hv:object-ref (find-class 'hv:html-view) :highlight t)
           (hv:esc ", which describes views that are constructed only
 when their tab in an inspector pane is selected."))
       (:p (hv:esc "To get a list of all lazy views, as a source of
 inspirations, check the \"Callers\" view of ")
-          (hv:object-ref #'hv::make-lazy-html-view :highlight t))
+          (hv:object-ref #'hv::make-html-view :highlight t))
 
       (:h4 (hv:esc "Title bars"))
       (:p (hv:esc "The title bar of an inspector pane consists of two
@@ -251,7 +251,7 @@ In most cases, specializing this function is sufficient. Check out its
 \"Methods\" view to see examples!")))))
 
 (hv:defview 👀forms (object tutorial)
-  (hv:lazy-html-view :title "Forms" :priority 6
+  (hv:html-view :title "Forms" :priority 6
     (let ((a-text (hv:input-id))
           (a-search (hv:input-id))
           (a-number (hv:input-id))

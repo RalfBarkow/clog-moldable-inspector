@@ -59,7 +59,7 @@
 
 (hv:defview 👀title-bar (pane pane)
   (with-slots (title-bar action-buttons) pane
-    (hv:lazy-html-view :title "Title bar" :priority 1
+    (hv:html-view :title "Title bar" :priority 1
       (hv:html
         (:h4 "Title")
         (:div :id (hv:inspect-id title-bar)
@@ -76,7 +76,7 @@
 (hv:defview 👀views (pane pane)
   (let ((views (-> pane pane-views))
         (view-elements (-> pane clog-obj child-elements third child-elements)))
-    (hv:lazy-html-view :title "Views" :priority 2
+    (hv:html-view :title "Views" :priority 2
       (hv:html
         (:table :class "inspector-table"
                 (:tr (:th "View") (:th "DOM element"))

@@ -127,7 +127,7 @@
           (clog:html-id element)))
 
 (hv:defview 👀tree (element clog:clog-element)
-  (hv:lazy-html-view :title "Tree" :priority 1
+  (hv:html-view :title "Tree" :priority 1
     (hv:html
       (when-let (body (clog:connection-body element))
         (when-let (document (clog:html-document body))
@@ -162,7 +162,7 @@
 ;;                    (clog:js-query "Object.getOwnPropertyNames(clog)")
 ;;                    (str:split "," <>)
 ;;                    (sort #'string<)))
-;;     (hv:lazy-html-view :title "Clog objects" :priority 5
+;;     (hv:html-view :title "Clog objects" :priority 5
 ;;       (hv:html
 ;;         (:table :class "inspector-table"
 ;;                 (loop for id in ids do
