@@ -5,8 +5,8 @@
 (defpackage :clog-moldable-inspector
   (:use :cl)
   (:local-nicknames (:hv :html-inspector-views) (:hvs :html-inspector-views/standard))
-  (:import-from :arrows
-   :-> :-<> :->> :-<>> :some-> :some->>)
+  (:import-from :arrow-macros
+   :-> :-<> :->> :-<>> :<> :some-> :some->>)
   (:import-from :alexandria
    :if-let :when-let)
   (:export :clog-inspect

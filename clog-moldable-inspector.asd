@@ -14,7 +14,7 @@
                #:html-inspector-views
                #:html-inspector-views/standard
                #:alexandria
-               #:arrows
+               #:arrow-macros
                #:str)
   :components ((:file "package")
                (:file "utilities")
