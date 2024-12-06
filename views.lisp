@@ -30,6 +30,9 @@
                            (clog:html-id parent-element)))
   (dolist (asset (reverse (hv:view-assets view)))
     (case (car asset)
+      (:path (clog-connection:add-plugin-path
+              (str:concat "^" (cadr asset))
+              (caddr asset)))
       (:js (clog:load-script
             (clog:html-document (clog:connection-body parent-element))
             (cdr asset)

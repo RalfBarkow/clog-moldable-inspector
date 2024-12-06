@@ -683,14 +683,6 @@ is NIL, CLOG-OBJ is assumed to be the parent of the inspector."
          :url (format nil "http://127.0.0.1:~A/inspector" clog:*clog-port*)))))
 
 ;;
-;; Make the JS files from html-inspector-views accessible
-;;
-
-(clog-connection:add-plugin-path
- "^/html-inspector-views/"
- (asdf:system-relative-pathname :html-inspector-views "assets/html-inspector-views"))
-
-;;
 ;; Shorthands for convenience
 ;;
 
