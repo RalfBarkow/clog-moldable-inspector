@@ -400,6 +400,9 @@ button {
   flex-flow: column nowrap;
   /* End of flex container properties */
 }
+.inspector-pane[hidden]{
+  display:none;
+}
 .inspector-pane:focus {
   outline-style: solid;
   outline-color: #888;
