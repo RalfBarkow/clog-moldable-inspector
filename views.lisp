@@ -117,6 +117,9 @@
 (defmethod hvs:file-content-view ((type (eql :txt)) pathname)
   (text-view pathname "text"))
 
+(defmethod hvs:file-content-view ((type (eql :tex)) pathname)
+  (text-view pathname "tex"))
+
 (defmethod hvs:file-content-view ((type (eql :texi)) pathname)
   (text-view pathname "text"))
 
