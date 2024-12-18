@@ -316,7 +316,8 @@
                       (declare (ignore obj))
                       (unless (getf event :shift-key)
                         (close-panes-after inspector pane))
-                      (create-pane inspector target :select view-ref)))))
+                      (create-pane inspector target :select view-ref))
+                  :cancel-event t)))
               ((string= ref-type "action")
                (clog:set-on-mouse-click
                 ref-element
@@ -327,7 +328,8 @@
                             (close-panes-after inspector pane))
                           (create-pane inspector target))
                         (when (eval-thunk-with-active-button clog-obj obj target)
-                          (refresh pane))))))
+                          (refresh pane))))
+                :cancel-event t))
               ((string= ref-type "eval")
                (clog:set-on-mouse-click
                 ref-element
@@ -337,7 +339,8 @@
                     (if (getf event :alt-key)
                         (create-pane inspector target)
                         (create-pane inspector
-                                     (eval-thunk-with-active-button clog-obj obj target)))))))))))
+                                     (eval-thunk-with-active-button clog-obj obj target))))
+                :cancel-event t)))))))
 
 (defun eval-thunk-with-active-button (pane-clog-obj obj target)
   (clog:remove-class obj "inspector-action")
