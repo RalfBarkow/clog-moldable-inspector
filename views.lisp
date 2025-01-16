@@ -126,6 +126,9 @@
 (defmethod hvs:file-content-view ((type (eql :scr)) pathname)
   (text-view pathname "text"))
 
+(defmethod hvs:file-content-view ((type (eql :csv)) pathname)
+  (text-view pathname "text"))
+
 ;;
 ;; Views on the clog-obj hierarchy
 ;;
