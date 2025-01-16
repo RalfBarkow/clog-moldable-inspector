@@ -418,11 +418,18 @@ button {
   display: inline;
 }
 .inspector-pane-maximized {
-  width: 100%;
+  /* Flex item properties, container is inspector */
+  flex-basis: 100%;
+  min-width: min(600px, 95%);
+  /* End of flex item properties */
   height: 100%;
   margin: 0px 10px;
   border: 1px solid #ccc;
   box-sizing:border-box;
+  /* Flex container properties, items are title-bar, tabs, and body */
+  display: flex;
+  flex-flow: column nowrap;
+  /* End of flex container properties */
 }
 .inspector-pane-maximized .inspector-minimize-button {
   display: inline;
