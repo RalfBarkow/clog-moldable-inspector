@@ -386,7 +386,7 @@ button {
   color: red;
 }
 .inspector-index {
-  color: #aaa;
+  color: #888;
   padding: 5px 0px;
 }
 .inspector-pane {
