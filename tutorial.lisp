@@ -198,7 +198,7 @@ arrow buttons in each object's \"Operations\" view are good examples.")))))
             (:p (hv:esc " is for views defined by Lisp code using the CLOG API.
 This is the most flexible form of view, but also the most laborious to write.
 For an example, see ")
-                (hv:object-ref #'playground :highlight t)
+                (hv:object-ref #'👀playground :highlight t)
                 (hv:esc ".")))
        (:li (hv:object-ref (find-class 'hv:html-view) :highlight t)
             (:p (hv:esc " is for views defined in terms of HTML code plus
