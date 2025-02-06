@@ -1,6 +1,6 @@
 ;;;; Moldable inspector based on CLOG
 ;;
-;;;; Copyright (c) 2024 Konrad Hinsen <konrad.hinsen@fastmail.net>
+;;;; Copyright (c) 2024-2025 Konrad Hinsen <konrad.hinsen@fastmail.net>
 
 (in-package :clog-moldable-inspector)
 
@@ -314,9 +314,12 @@
                   ref-element
                   #'(lambda (obj event)
                       (declare (ignore obj))
-                      (unless (getf event :shift-key)
-                        (close-panes-after inspector pane))
-                      (create-pane inspector target :select view-ref))
+                      (when (getf event :alt-key)
+                        (clog:jquery-trigger (clog:parent element) "click"))
+                      (unless (getf event :alt-key)
+                        (unless (getf event :shift-key)
+                          (close-panes-after inspector pane))
+                        (create-pane inspector target :select view-ref)))
                   :cancel-event t)))
               ((string= ref-type "action")
                (clog:set-on-mouse-click
@@ -340,6 +343,16 @@
                         (create-pane inspector target)
                         (create-pane inspector
                                      (eval-thunk-with-active-button clog-obj obj target))))
+                :cancel-event t))
+              ((string= ref-type "transclusion")
+               (clog:set-on-mouse-click
+                ref-element
+                #'(lambda (obj event)
+                    (declare (ignore obj))
+                    (when (getf event :alt-key)
+                      (unless (getf event :shift-key)
+                        (close-panes-after inspector pane))
+                      (create-pane inspector (hv:view-object target))))
                 :cancel-event t)))))))
 
 (defun eval-thunk-with-active-button (pane-clog-obj obj target)
@@ -387,7 +400,7 @@ button {
 }
 .inspector-index {
   color: #888;
-  padding: 5px 0px;
+  padding: 3px 0px;
 }
 .inspector-pane {
   /* Flex item properties, container is inspector */

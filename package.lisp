@@ -1,6 +1,6 @@
 ;;;; Package definition
 ;;
-;;;; Copyright (c) 2024 Konrad Hinsen <konrad.hinsen@fastmail.net>
+;;;; Copyright (c) 2024-2025 Konrad Hinsen <konrad.hinsen@fastmail.net>
 
 (defpackage :clog-moldable-inspector
   (:use :cl)
@@ -13,4 +13,5 @@
            :clog-inspect-package
            :clog-inspect-system
            :clog-inspect-class
+           :clog-view
            :tutorial :*tutorial*))

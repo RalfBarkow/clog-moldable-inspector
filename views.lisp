@@ -1,6 +1,6 @@
 ;;;; Views for the CLOG inspector
 ;;
-;;;; Copyright (c) 2024 Konrad Hinsen <konrad.hinsen@fastmail.net>
+;;;; Copyright (c) 2024-2025 Konrad Hinsen <konrad.hinsen@fastmail.net>
 
 (in-package :clog-moldable-inspector)
 
@@ -45,7 +45,15 @@
   (dolist (asset (hv:view-assets view))
     (when (eq (car asset) :script)
       (blocking-js-execute parent-element (cdr asset))))
-  (set-object-references pane parent-element (hv:view-references view)))
+  (set-object-references pane parent-element (hv:view-references view))
+  (dolist (ref (hv:view-references view))
+    (let* ((html-id-parts (str:split "-" (car ref)))
+           (ref-type (first html-id-parts)))
+      (when (string= ref-type "transclusion")
+        (let ((parent-div (clog:attach-as-child parent-element (car ref)))
+              (child-view (cdr ref)))
+          (assert (typep child-view 'hv:view))
+          (create-view-element pane parent-div child-view))))))
 
 (defun blocking-js-execute (clog-obj js-code &key (wait-timeout 3))
   (let* ((sem (bordeaux-threads:make-semaphore))

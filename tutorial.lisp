@@ -1,6 +1,6 @@
 ;;;; Built-in tutorial
 ;;
-;;;; Copyright (c) 2024 Konrad Hinsen <konrad.hinsen@fastmail.net>
+;;;; Copyright (c) 2024-2025 Konrad Hinsen <konrad.hinsen@fastmail.net>
 
 (in-package :clog-moldable-inspector)
 
@@ -215,13 +215,6 @@ by looking at view definitions by alt-clicking. This support code uses the ")
 to read its ")
           (:a :href "https://edicl.github.io/cl-who/" (hv:esc "manual"))
           (hv:esc "."))
-      (:p (hv:esc "Most HTML views actually use the subclass ")
-          (hv:object-ref (find-class 'hv:html-view) :highlight t)
-          (hv:esc ", which describes views that are constructed only
-when their tab in an inspector pane is selected."))
-      (:p (hv:esc "To get a list of all lazy views, as a source of
-inspirations, check the \"Callers\" view of ")
-          (hv:object-ref #'hv::make-html-view :highlight t))
 
       (:h4 (hv:esc "Title bars"))
       (:p (hv:esc "The title bar of an inspector pane consists of two
