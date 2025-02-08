@@ -11,12 +11,14 @@
 (defclass inspector ()
   ((panes :accessor inspector-panes :initform (fset:empty-seq))
    (active-pane :accessor inspector-active-pane :initform nil)
+   (pane-width :accessor inspector-pane-width :initarg :pane-width)
    (clog-obj :accessor clog-obj  :initarg :clog-obj)))
 
-(defun create-inspector (parent-obj)
+(defun create-inspector (parent-obj &key (pane-width "600px"))
   (make-instance 'inspector
                  :clog-obj (clog:create-div parent-obj
-                                            :class "inspector")))
+                                            :class "inspector")
+                 :pane-width pane-width))
 
 (defgeneric add-pane (inspector object))
 (defgeneric close-pane (inspector pane))
@@ -148,9 +150,13 @@
       (minimize some-pane)))
   (let ((pane (make-instance 'pane
                              :inspector inspector
-                             :object object)))
+                             :object object))
+        (style-attr (format nil "flex-basis: ~a; min-width: min(~a, 95%);"
+                            (inspector-pane-width inspector)
+                            (inspector-pane-width inspector))))
     (setf (clog-obj pane) (clog:create-div (clog-obj inspector)
-                                           :class "inspector-pane"))
+                                           :class "inspector-pane"
+                                           :style style-attr))
     (setf (clog:attribute (clog-obj pane) "tabindex") "0")
     (clog:focus (clog-obj pane))
     (load-views pane)
@@ -404,8 +410,8 @@ button {
 }
 .inspector-pane {
   /* Flex item properties, container is inspector */
-  flex-basis: 600px;
-  min-width: min(600px, 95%);
+  /* set in style attribute: flex-basis: 600px; */
+  /* set in style attribute: min-width: min(600px, 95%); */
   /* End of flex item properties */
   height: 100%;
   margin: 0px 10px;
@@ -672,20 +678,22 @@ lisp-toplevel[highlight] lisp-symbol[id]:hover {
 ;;
 
 (defvar *object* nil)
+(defvar *pane-width* nil)
 
-(defun on-new-inspector (body &key (object *object*))
+(defun on-new-inspector (body &key (object *object*) (pane-width *pane-width*))
   (let ((sb (clog:create-style-block (clog:connection-body body))))
     (setf (clog:text sb) *css*))
   (when (typep body 'clog:clog-body)
     (let ((html-document (clog:html-document body)))
       (setf (clog:title html-document) "Inspector")))
-  (let ((inspector (create-inspector body)))
+  (let ((inspector (create-inspector body :pane-width pane-width)))
     (create-pane inspector object)))
 
 (defun clog-inspect (&key (object hvs:*image*)
                           (clog-obj clog-user:*body*)
                           (use-popup t)
-                          (base-url "/inspector"))
+                          (base-url "/inspector")
+                          (pane-width "600px"))
  "If CLOG is not running, CLOG is started. If CLOG-OBJ is nil, BASE-URL is
 installed as the path for inspector windows. If CLOG-OBJ is set and USE-POPUP
 is T, then a popup window will be generated parented to CLOG-OBJ. If USE-POPUP
@@ -694,17 +702,17 @@ is NIL, CLOG-OBJ is assumed to be the parent of the inspector."
    (clog:initialize nil)
    (clog:enable-clog-popup))
  (unless clog-obj
-   (clog:set-on-new-window #'on-new-inspector
-                           :path base-url))
+   (clog:set-on-new-window #'on-new-inspector :path base-url))
  (setf clog-obj (if clog-obj
                     (if use-popup
                         (clog:open-clog-popup clog-obj)
                         clog-obj)))
  (if clog-obj
      (when (clog:validp clog-obj)
-       (on-new-inspector clog-obj :object object))
+       (on-new-inspector clog-obj :object object :pane-width pane-width))
      (progn
        (setf *object* object)
+       (setf *pane-width* pane-width)
        (clog:open-browser
          :url (format nil "http://127.0.0.1:~A/inspector" clog:*clog-port*)))))
 
