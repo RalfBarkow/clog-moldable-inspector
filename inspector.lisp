@@ -126,19 +126,24 @@
     (clog:focus (clog-obj active-pane))))
 
 (defmethod minimize-pane ((inspector inspector) (pane pane))
-  (with-slots (panes) inspector
+  (with-slots (panes pane-width) inspector
     (fset:do-seq (some-pane panes)
       (setf (clog:hiddenp (clog-obj some-pane)) nil))
     (clog:remove-class (clog-obj pane) "inspector-pane-maximized")
-    (clog:add-class (clog-obj pane) "inspector-pane")))
+    (clog:add-class (clog-obj pane) "inspector-pane")
+    (setf (clog:attribute (clog-obj pane) "style")
+          (format nil "flex-basis: ~a; min-width: min(~a, 95%);"
+                  pane-width pane-width))))
 
 (defmethod maximize-pane ((inspector inspector) (pane pane))
-  (with-slots (panes) inspector
+  (with-slots (panes pane-width) inspector
     (fset:do-seq (some-pane panes)
       (setf (clog:hiddenp (clog-obj some-pane))
             (not (eq some-pane pane))))
     (clog:remove-class (clog-obj pane) "inspector-pane")
-    (clog:add-class (clog-obj pane) "inspector-pane-maximized")))
+    (clog:add-class (clog-obj pane) "inspector-pane-maximized")
+    (setf (clog:attribute (clog-obj pane) "style")
+          (format nil "flex-basis: 100%; min-width: min(~a, 95%);" pane-width))))
 
 ;;
 ;; Methods for pane operations
@@ -438,8 +443,8 @@ button {
 }
 .inspector-pane-maximized {
   /* Flex item properties, container is inspector */
-  flex-basis: 100%;
-  min-width: min(600px, 95%);
+  /* set in style attribute: flex-basis: 100%; */
+  /* set in style attribute: min-width: min(600px, 95%); */
   /* End of flex item properties */
   height: 100%;
   margin: 0px 10px;
