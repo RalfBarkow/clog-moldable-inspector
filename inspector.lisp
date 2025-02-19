@@ -394,8 +394,13 @@
                                             :clog-type 'clog:clog-form-element))
              (type (clog:attribute element "type")))
         (cond
-          ((string= type "checkbox") (clog:property element "checked"))
-          ((string= type "radio") (clog:property element "checked"))
+          ((or (string= type "checkbox")
+               (string= type "radio"))
+           (let ((v
+                   (if (string= "true" (clog:property element "checked"))
+                       (clog:value element)
+                       nil)))
+             v))
           (t (clog:value element))))))
 
 (defun set-view-var-fn  (clog-obj)
