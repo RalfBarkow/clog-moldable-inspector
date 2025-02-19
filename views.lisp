@@ -15,6 +15,37 @@
   nil)
 
 ;;
+;; Management of parametrized views and their variables
+;;
+
+(defclass view-state ()
+  ((var-values :initform (fset:empty-map nil))
+   (parametrized-views :initform (fset:empty-map (fset:empty-set)))))
+
+(defun get-var-value (state place)
+  (with-slots (var-values) state
+    (if (consp place)
+        (fset:@ (fset:@ var-values (car place)) (cdr place))
+        (let ((value (fset:@ var-values place)))
+          (if (typep value 'fset:seq)
+              (fset:convert 'list value)
+              value)))))
+
+(defun set-var-value (state place value)
+  (with-slots (var-values) state
+    (if (consp place)
+        (let* ((seq (or (fset:@ var-values (car place))
+                        (fset:empty-seq nil))))
+          (setf (fset:@ var-values (car place))
+                (fset:with seq (cdr place) value)))
+        (setf (fset:@ var-values place) value))))
+
+(defun dependent-views (state place)
+  (if (consp place)
+      (fset:@ (slot-value state' parametrized-views) (car place))
+      (fset:@ (slot-value state' parametrized-views) place)))
+
+;;
 ;; Create a view element in the DOM
 ;;
 
@@ -49,8 +80,7 @@
   ;; Set event handlers for object references etc.
   (set-event-handlers pane parent-element (hv:view-references view))
   ;; Process transclusions and interactive elements
-  (let ((var-values (fset:empty-map nil))
-        (parametrized-views (fset:empty-map (fset:empty-set))))
+  (let ((state (make-instance 'view-state)))
     ;; First pass: input elements
     (dolist (ref (hv:view-references view))
       (let* ((html-id (car ref))
@@ -59,21 +89,22 @@
              (target (cdr ref)))
         (when (and (string= ref-type "input")
                    target)
-          ;; The target of an input reference is a keyword naming a
-          ;; view variable. This can be nil, in which case no variable
-          ;; is associated with the input element.
-          (setf (fset:@ var-values target)
-                (funcall (get-input-fn parent-element) html-id))
+          ;; The target of an input reference is one of:
+          ;;  - nil, meaning no variable is associated with the input element
+          ;;  - a keyword naming a view variable
+          ;;  - a cons pair of a keyword and an integer index, defining an item
+          ;;    of an fset:seq that is the value of the variable named by the keyword 
+          (set-var-value state target (funcall (get-input-fn parent-element) html-id))
           (clog:set-on-input
            (clog:attach-as-child parent-element html-id)
            #'(lambda (obj)
                (declare (ignore obj))
                (let ((hv:*get-input-fn* (get-input-fn parent-element))
-                     (hv:*get-view-var-fn* #'(lambda (vv) (fset:@ var-values vv)))
+                     (hv:*get-view-var-fn* #'(lambda (vv) (get-var-value state vv)))
                      (new-value (funcall (get-input-fn parent-element) html-id)))
-                 (unless (equal new-value (fset:@ var-values target))
-                   (setf (fset:@ var-values target) new-value)
-                   (fset:do-set (pview (fset:@ parametrized-views target))
+                 (unless (equal new-value (get-var-value state target))
+                   (set-var-value state target new-value)
+                   (fset:do-set (pview (dependent-views state target))
                      (let* ((html-id (car pview))
                             (parent-div (clog:attach-as-child parent-element html-id)))
                        (create-view-element pane parent-div
@@ -99,13 +130,15 @@
           ;; of the div referred to by the html-id.
           ((string= ref-type "pview")
            (let ((hv:*get-input-fn* (get-input-fn parent-element))
-                 (hv:*get-view-var-fn* #'(lambda (vv) (fset:@ var-values vv)))
+                 (hv:*get-view-var-fn* #'(lambda (vv) (get-var-value state vv)))
                  (parent-div (clog:attach-as-child parent-element html-id)))
              (assert (typep target 'hv:parametrized-view))
              (create-view-element pane parent-div
                                   (-> target hv:view-thunk hv:eval-thunk))
-             (dolist (var (hv:view-vars target))
-               (fset:includef (fset:@ parametrized-views var) (cons html-id target))))))))))
+             (with-slots (parametrized-views) state
+               (dolist (var (hv:view-vars target))
+                 (fset:includef (fset:@ parametrized-views var)
+                                (cons html-id target)))))))))))
 
 (defun blocking-js-execute (clog-obj js-code &key (wait-timeout 3))
   (let* ((sem (bordeaux-threads:make-semaphore))
