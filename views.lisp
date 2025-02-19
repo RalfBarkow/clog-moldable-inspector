@@ -49,7 +49,7 @@
   ;; Set event handlers for object references etc.
   (set-event-handlers pane parent-element (hv:view-references view))
   ;; Process transclusions and interactive elements
-  (let ((var-values (make-hash-table))
+  (let ((var-values (fset:empty-map nil))
         (parametrized-views (fset:empty-map (fset:empty-set))))
     ;; First pass: input elements
     (dolist (ref (hv:view-references view))
@@ -62,21 +62,20 @@
           ;; The target of an input reference is a keyword naming a
           ;; view variable. This can be nil, in which case no variable
           ;; is associated with the input element.
-          (setf (gethash target var-values)
+          (setf (fset:@ var-values target)
                 (funcall (get-input-fn parent-element) html-id))
           (clog:set-on-input
            (clog:attach-as-child parent-element html-id)
            #'(lambda (obj)
                (declare (ignore obj))
                (let ((hv:*get-input-fn* (get-input-fn parent-element))
-                     (hv:*get-view-var-fn* #'(lambda (vv) (gethash vv var-values)))
+                     (hv:*get-view-var-fn* #'(lambda (vv) (fset:@ var-values vv)))
                      (new-value (funcall (get-input-fn parent-element) html-id)))
-                 (unless (equal new-value (gethash target var-values))
-                   (setf (gethash target var-values) new-value)
+                 (unless (equal new-value (fset:@ var-values target))
+                   (setf (fset:@ var-values target) new-value)
                    (fset:do-set (pview (fset:@ parametrized-views target))
                      (let* ((html-id (car pview))
                             (parent-div (clog:attach-as-child parent-element html-id)))
-                       (format t "Clearing ~A~%" parent-div)
                        (create-view-element pane parent-div
                                             (-> pview cdr hv:view-thunk hv:eval-thunk)))))))))))
     ;; Second pass: transclusions and parametrized views. The latter
@@ -100,7 +99,7 @@
           ;; of the div referred to by the html-id.
           ((string= ref-type "pview")
            (let ((hv:*get-input-fn* (get-input-fn parent-element))
-                 (hv:*get-view-var-fn* #'(lambda (vv) (gethash vv var-values)))
+                 (hv:*get-view-var-fn* #'(lambda (vv) (fset:@ var-values vv)))
                  (parent-div (clog:attach-as-child parent-element html-id)))
              (assert (typep target 'hv:parametrized-view))
              (create-view-element pane parent-div
