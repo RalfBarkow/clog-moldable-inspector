@@ -316,11 +316,11 @@ input values!")
          (:fieldset
           (:legend (hv:esc "Select your choices:"))
           (:div
-           (:input :type "checkbox" :id checkbox1)
+           (:input :type "checkbox" :id checkbox1 :value "one")
            (:label :for checkbox1 (hv:esc "One")))
           (:div
-           (:input :type "checkbox" :id checkbox2)
-           (:label :for checkbox2 (hv:esc "Teo"))))
+           (:input :type "checkbox" :id checkbox2 :value "two")
+           (:label :for checkbox2 (hv:esc "Two"))))
          (:div
           (hv:eval-button "Get values" (hv:thunk (list (hv:get-input checkbox1)
                                                        (hv:get-input checkbox2))))))
@@ -329,15 +329,15 @@ input values!")
          (:fieldset
           (:legend (hv:esc "Make your choice:"))
           (:div
-           (:input :type "radio" :id radio1 :name "choice")
+           (:input :type "radio" :id radio1 :name "choice" :value "one")
            (:label :for radio1 (hv:esc "One")))
           (:div
-           (:input :type "radio" :id radio2 :name "choice")
+           (:input :type "radio" :id radio2 :name "choice" :value "two")
            (:label :for radio2 (hv:esc "Two"))))
          (:div
           (hv:eval-button "Get values" (hv:thunk (list (hv:get-input radio1)
                                                        (hv:get-input radio2))))))
-                (:br)
+        (:br)
         (:div
          (:label :for a-select (hv:esc "Make your choice: "))
          (:select :id a-select
