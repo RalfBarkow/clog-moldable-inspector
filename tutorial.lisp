@@ -216,6 +216,23 @@ to read its ")
           (:a :href "https://edicl.github.io/cl-who/" (hv:esc "manual"))
           (hv:esc "."))
 
+      (:h4 (hv:esc "Transclusions"))
+      (:p (hv:esc "You can insert a view into another view, a process known as ")
+          (:a :target "_blank"
+              :href "https://en.wikipedia.org/wiki/Transclusion"
+              (hv:esc "transclusion"))
+          (hv:esc ". As a simple example, here is a transcluded view showing the
+items of the list ")
+          (:code (hv:esc "'(1 2)"))
+          (hv:esc ":"))
+      (hv:transclusion (hv:👀items '(1 2)))
+      (:p (hv:esc "Transclusion is particularly useful for inserting the source
+code of classes or functions in the system. For example, this is the source
+code for the function ")
+          (:code (hv:esc "transclusion"))
+          (hv:esc ":"))
+      (hv:transclusion (hvs:source-code-view #'hv:transclusion))
+
       (:h4 (hv:esc "Title bars"))
       (:p (hv:esc "The title bar of an inspector pane consists of two
 single-line HTML views, constructed by methods of two generic functions:"))
