@@ -251,12 +251,12 @@
     (let ((bar (clog:create-div clog-obj :class "inspector-title-bar")))
       (let ((title (clog:create-span bar :class "inspector-title")))
         (setf (clog:inner-html title) (hv:view-html title-bar))
-        (set-object-references pane title (hv:view-references title-bar)))
+        (set-event-handlers pane title (hv:view-references title-bar)))
       (clog:create-span bar :class "inspector-title-bar-separator")
       (let ((action (clog:create-span bar
                                       :class "inspector-title-bar-action-buttons")))
         (setf (clog:inner-html action) (hv:view-html action-buttons))
-        (set-object-references pane action (hv:view-references action-buttons)))
+        (set-event-handlers pane action (hv:view-references action-buttons)))
       (create-title-bar-button bar *icon-refresh* (hv:thunk (refresh pane)))
       (create-title-bar-button bar *icon-maximize* (hv:thunk (maximize pane))
                                :classes "inspector-button inspector-maximize-button")
@@ -310,61 +310,74 @@
 ;; embedded in a DOM element.
 ;;
 
-(defun set-object-references (pane element references)
+(defun set-event-handlers (pane element references)
   (with-slots (object inspector clog-obj) pane
     (dolist (ref references)
       (let* ((target (cdr ref))
-             (ref-element (clog:attach-as-child element (car ref)))
-             (html-id-parts (str:split "-" (car ref)))
-             (ref-type (first html-id-parts)))
-        (cond ((string= ref-type "inspect")
-               (let ((view-ref nil))
-                 (when (eql (length html-id-parts) 3)
-                   (setf view-ref (hv:decode-base32 (third html-id-parts))))
-                 (clog:set-on-mouse-click
-                  ref-element
-                  #'(lambda (obj event)
-                      (declare (ignore obj))
-                      (when (getf event :alt-key)
-                        (clog:jquery-trigger (clog:parent element) "click"))
-                      (unless (getf event :alt-key)
-                        (unless (getf event :shift-key)
-                          (close-panes-after inspector pane))
-                        (create-pane inspector target :select view-ref)))
-                  :cancel-event t)))
-              ((string= ref-type "action")
-               (clog:set-on-mouse-click
-                ref-element
-                #'(lambda (obj event)
-                    (if (getf event :alt-key)
-                        (progn
-                          (unless (getf event :shift-key)
-                            (close-panes-after inspector pane))
-                          (create-pane inspector target))
-                        (when (eval-thunk-with-active-button clog-obj obj target)
-                          (refresh pane))))
-                :cancel-event t))
-              ((string= ref-type "eval")
-               (clog:set-on-mouse-click
-                ref-element
-                #'(lambda (obj event)
+             (html-id (car ref))
+             (html-id-parts (str:split "-" html-id))
+             (ref-type (first html-id-parts))
+             (ref-element (clog:attach-as-child element html-id)))
+        (cond
+          ;; Inspect: the target is the object for which a new inspector
+          ;; pane is opened. If the id has a third part (i.e. contains two dashes),
+          ;; the third part is taken to be the base32-encoded name of the view
+          ;; to be selected in the new pane.
+          ((string= ref-type "inspect")
+           (let ((view-ref nil))
+             (when (eql (length html-id-parts) 3)
+               (setf view-ref (hv:decode-base32 (third html-id-parts))))
+             (clog:set-on-mouse-click
+              ref-element
+              #'(lambda (obj event)
+                  (declare (ignore obj))
+                  (when (getf event :alt-key)
+                    (clog:jquery-trigger (clog:parent element) "click"))
+                  (unless (getf event :alt-key)
                     (unless (getf event :shift-key)
                       (close-panes-after inspector pane))
-                    (if (getf event :alt-key)
-                        (create-pane inspector target)
-                        (create-pane inspector
-                                     (eval-thunk-with-active-button clog-obj obj target))))
-                :cancel-event t))
-              ((string= ref-type "transclusion")
-               (clog:set-on-mouse-click
-                ref-element
-                #'(lambda (obj event)
-                    (declare (ignore obj))
-                    (when (getf event :alt-key)
+                    (create-pane inspector target :select view-ref)))
+              :cancel-event t)))
+          ;; Action: the target is a thunk that is evaluated. If its
+          ;; return value is true-ish, the object's pane is refreshed.
+          ((string= ref-type "action")
+           (clog:set-on-mouse-click
+            ref-element
+            #'(lambda (obj event)
+                (if (getf event :alt-key)
+                    (progn
                       (unless (getf event :shift-key)
                         (close-panes-after inspector pane))
-                      (create-pane inspector (hv:view-object target))))
-                :cancel-event t)))))))
+                      (create-pane inspector target))
+                    (when (eval-thunk-with-active-button clog-obj obj target)
+                      (refresh pane))))
+            :cancel-event t))
+          ;; Eval: the target is a thunk that is evaluated. A new inspector
+          ;; pane is opened for the return value.
+          ((string= ref-type "eval")
+           (clog:set-on-mouse-click
+            ref-element
+            #'(lambda (obj event)
+                (unless (getf event :shift-key)
+                  (close-panes-after inspector pane))
+                (if (getf event :alt-key)
+                    (create-pane inspector target)
+                    (create-pane inspector
+                                 (eval-thunk-with-active-button clog-obj obj target))))
+            :cancel-event t))
+          ;; Transclusion: the target is a view that is transcluded
+          ;; (see create-view-element). On alt-click, a new inspector
+          ;; pane is opened for the object underlying this view.
+          ((string= ref-type "transclusion")
+           (clog:set-on-mouse-click
+            ref-element
+            #'(lambda (obj event)
+                (declare (ignore obj))
+                (when (getf event :alt-key)
+                  (unless (getf event :shift-key)
+                    (close-panes-after inspector pane))
+                  (create-pane inspector (hv:view-object target))))
+            :cancel-event t)))))))
 
 (defun eval-thunk-with-active-button (pane-clog-obj obj target)
   (clog:remove-class obj "inspector-action")
@@ -384,6 +397,10 @@
           ((string= type "checkbox") (clog:property element "checked"))
           ((string= type "radio") (clog:property element "checked"))
           (t (clog:value element))))))
+
+(defun set-view-var-fn  (clog-obj)
+  #'(lambda (id value)
+      nil))
 
 ;;
 ;; CSS

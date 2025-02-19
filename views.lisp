@@ -42,18 +42,71 @@
              (cdr asset)
              :load-only-once t))))
   (setf (clog:inner-html parent-element) (hv:view-html view))
+  ;; Run scripts from the asset list
   (dolist (asset (hv:view-assets view))
     (when (eq (car asset) :script)
       (blocking-js-execute parent-element (cdr asset))))
-  (set-object-references pane parent-element (hv:view-references view))
-  (dolist (ref (hv:view-references view))
-    (let* ((html-id-parts (str:split "-" (car ref)))
-           (ref-type (first html-id-parts)))
-      (when (string= ref-type "transclusion")
-        (let ((parent-div (clog:attach-as-child parent-element (car ref)))
-              (child-view (cdr ref)))
-          (assert (typep child-view 'hv:view))
-          (create-view-element pane parent-div child-view))))))
+  ;; Set event handlers for object references etc.
+  (set-event-handlers pane parent-element (hv:view-references view))
+  ;; Process transclusions and interactive elements
+  (let ((var-values (make-hash-table))
+        (parametrized-views (fset:empty-map (fset:empty-set))))
+    ;; First pass: input elements
+    (dolist (ref (hv:view-references view))
+      (let* ((html-id (car ref))
+             (html-id-parts (str:split "-" html-id))
+             (ref-type (first html-id-parts))
+             (target (cdr ref)))
+        (when (and (string= ref-type "input")
+                   target)
+          ;; The target of an input reference is a keyword naming a
+          ;; view variable. This can be nil, in which case no variable
+          ;; is associated with the input element.
+          (setf (gethash target var-values)
+                (funcall (get-input-fn parent-element) html-id))
+          (clog:set-on-input
+           (clog:attach-as-child parent-element html-id)
+           #'(lambda (obj)
+               (declare (ignore obj))
+               (let ((hv:*get-input-fn* (get-input-fn parent-element))
+                     (hv:*get-view-var-fn* #'(lambda (vv) (gethash vv var-values)))
+                     (new-value (funcall (get-input-fn parent-element) html-id)))
+                 (unless (equal new-value (gethash target var-values))
+                   (setf (gethash target var-values) new-value)
+                   (fset:do-set (pview (fset:@ parametrized-views target))
+                     (let* ((html-id (car pview))
+                            (parent-div (clog:attach-as-child parent-element html-id)))
+                       (format t "Clearing ~A~%" parent-div)
+                       (create-view-element pane parent-div
+                                            (-> pview cdr hv:view-thunk hv:eval-thunk)))))))))))
+    ;; Second pass: transclusions and parametrized views. The latter
+    ;; can only be processed once all view variables have been set
+    ;; from the input elements, hence the need for a second pass.
+    (dolist (ref (hv:view-references view))
+      (let* ((html-id (car ref))
+             (html-id-parts (str:split "-" html-id))
+             (ref-type (first html-id-parts))
+             (target (cdr ref)))
+        (cond
+          ;; The target of a transclusion is a view, which is inserted
+          ;; as a child of the div referred to by the html-id.
+          ((string= ref-type "transclusion")
+           (let ((parent-div (clog:attach-as-child parent-element html-id)))
+             (assert (typep target 'hv:view))
+             (create-view-element pane parent-div target)))
+          ;; The target of a psnippet reference is a
+          ;; parametrized-view object. The snippet is created by
+          ;; calling the generating function, and inserted as a child
+          ;; of the div referred to by the html-id.
+          ((string= ref-type "pview")
+           (let ((hv:*get-input-fn* (get-input-fn parent-element))
+                 (hv:*get-view-var-fn* #'(lambda (vv) (gethash vv var-values)))
+                 (parent-div (clog:attach-as-child parent-element html-id)))
+             (assert (typep target 'hv:parametrized-view))
+             (create-view-element pane parent-div
+                                  (-> target hv:view-thunk hv:eval-thunk))
+             (dolist (var (hv:view-vars target))
+               (fset:includef (fset:@ parametrized-views var) (cons html-id target))))))))))
 
 (defun blocking-js-execute (clog-obj js-code &key (wait-timeout 3))
   (let* ((sem (bordeaux-threads:make-semaphore))
