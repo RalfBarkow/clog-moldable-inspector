@@ -20,7 +20,7 @@
 
 (defclass view-state ()
   ((var-values :initform (fset:empty-map nil))
-   (parametrized-views :initform (fset:empty-map (fset:empty-set)))))
+   (parametrized-subviews :initform (fset:empty-map (fset:empty-set)))))
 
 (defun get-var-value (state place)
   (with-slots (var-values) state
@@ -42,8 +42,8 @@
 
 (defun dependent-views (state place)
   (if (consp place)
-      (fset:@ (slot-value state' parametrized-views) (car place))
-      (fset:@ (slot-value state' parametrized-views) place)))
+      (fset:@ (slot-value state' parametrized-subviews) (car place))
+      (fset:@ (slot-value state' parametrized-subviews) place)))
 
 ;;
 ;; Create a view element in the DOM
@@ -125,19 +125,19 @@
              (assert (typep target 'hv:view))
              (create-view-element pane parent-div target)))
           ;; The target of a psnippet reference is a
-          ;; parametrized-view object. The snippet is created by
+          ;; parametrized-subview object. The snippet is created by
           ;; calling the generating function, and inserted as a child
           ;; of the div referred to by the html-id.
           ((string= ref-type "pview")
            (let ((hv:*get-input-fn* (get-input-fn parent-element))
                  (hv:*get-view-var-fn* #'(lambda (vv) (get-var-value state vv)))
                  (parent-div (clog:attach-as-child parent-element html-id)))
-             (assert (typep target 'hv:parametrized-view))
+             (assert (typep target 'hv:parametrized-subview))
              (create-view-element pane parent-div
                                   (-> target hv:view-thunk hv:eval-thunk))
-             (with-slots (parametrized-views) state
+             (with-slots (parametrized-subviews) state
                (dolist (var (hv:view-vars target))
-                 (fset:includef (fset:@ parametrized-views var)
+                 (fset:includef (fset:@ parametrized-subviews var)
                                 (cons html-id target)))))))))))
 
 (defun blocking-js-execute (clog-obj js-code &key (wait-timeout 3))
