@@ -15,7 +15,8 @@
                #:html-inspector-views/standard
                #:alexandria
                #:arrow-macros
-               #:str)
+               #:str
+               #:trivial-package-local-nicknames)
   :components ((:file "package")
                (:file "utilities")
                (:file "svg-buttons")

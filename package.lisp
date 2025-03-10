@@ -4,7 +4,6 @@
 
 (defpackage :clog-moldable-inspector
   (:use :cl)
-  (:local-nicknames (:hv :html-inspector-views) (:hvs :html-inspector-views/standard))
   (:import-from :arrow-macros
    :-> :-<> :->> :-<>> :<> :some-> :some->>)
   (:import-from :alexandria
@@ -15,3 +14,8 @@
            :clog-inspect-class
            :clog-view
            :tutorial :*tutorial*))
+
+(trivial-package-local-nicknames:add-package-local-nickname
+ :hv :html-inspector-views :clog-moldable-inspector)
+(trivial-package-local-nicknames:add-package-local-nickname
+ :hvs :html-inspector-views/standard :clog-moldable-inspector)
