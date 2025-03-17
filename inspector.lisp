@@ -757,3 +757,15 @@ is NIL, CLOG-OBJ is assumed to be the parent of the inspector."
 
 (defun clog-inspect-class (string-or-symbol)
  (clog-inspect :object (find-class string-or-symbol)))
+
+;;
+;; Start a server for an inspector on an arbitraty object
+;;
+
+(defun clog-serve-inspector (object &key (port 8080) (pane-width "600px"))
+  (clog:initialize
+   #'(lambda (body)
+       (setf *object* object)
+       (setf *pane-width* pane-width)
+       (clog-moldable-inspector::on-new-inspector body))
+   :port port))

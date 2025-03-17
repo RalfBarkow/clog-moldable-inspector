@@ -13,6 +13,7 @@
            :clog-inspect-system
            :clog-inspect-class
            :clog-view
+           :clog-serve-inspector
            :tutorial :*tutorial*))
 
 (trivial-package-local-nicknames:add-package-local-nickname
