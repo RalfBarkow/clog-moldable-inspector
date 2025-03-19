@@ -12,13 +12,14 @@
   ((panes :accessor inspector-panes :initform (fset:empty-seq))
    (active-pane :accessor inspector-active-pane :initform nil)
    (pane-width :accessor inspector-pane-width :initarg :pane-width)
+   (playground? :accessor inspector-playground? :initarg :playground?)
    (clog-obj :accessor clog-obj  :initarg :clog-obj)))
 
-(defun create-inspector (parent-obj &key (pane-width "600px"))
+(defun create-inspector (parent-obj &key (pane-width "600px") (playground? t))
   (make-instance 'inspector
-                 :clog-obj (clog:create-div parent-obj
-                                            :class "inspector")
-                 :pane-width pane-width))
+                 :clog-obj (clog:create-div parent-obj :class "inspector")
+                 :pane-width pane-width
+                 :playground? playground?))
 
 (defgeneric add-pane (inspector object))
 (defgeneric close-pane (inspector pane))
@@ -707,13 +708,13 @@ lisp-toplevel[highlight] lisp-symbol[id]:hover {
 (defvar *object* nil)
 (defvar *pane-width* nil)
 
-(defun on-new-inspector (body &key (object *object*) (pane-width *pane-width*))
+(defun on-new-inspector (body &key (object *object*) (pane-width *pane-width*) (playground? t))
   (let ((sb (clog:create-style-block (clog:connection-body body))))
     (setf (clog:text sb) *css*))
   (when (typep body 'clog:clog-body)
     (let ((html-document (clog:html-document body)))
       (setf (clog:title html-document) "Inspector")))
-  (let ((inspector (create-inspector body :pane-width pane-width)))
+  (let ((inspector (create-inspector body :pane-width pane-width :playground? playground?)))
     (create-pane inspector object)))
 
 (defun clog-inspect (&key (object hvs:*image*)
@@ -762,10 +763,10 @@ is NIL, CLOG-OBJ is assumed to be the parent of the inspector."
 ;; Start a server for an inspector on an arbitraty object
 ;;
 
-(defun clog-serve-inspector (object &key (port 8080) (pane-width "600px"))
+(defun clog-serve-inspector (object &key (port 8080) (pane-width "600px") (playground? t))
   (clog:initialize
    #'(lambda (body)
-       (setf *object* object)
-       (setf *pane-width* pane-width)
-       (clog-moldable-inspector::on-new-inspector body))
+       (on-new-inspector body :object object
+                              :pane-width pane-width
+                              :playground? playground?))
    :port port))

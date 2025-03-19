@@ -224,23 +224,26 @@
   nil)
 
 (defun create-playground-view (pane parent-element)
-  (with-slots (object) pane
-    (let* ((pg-package (-> object ensure-playground-package))
-           (pg (-> pg-package make-playground))
-           (view-element (clog:create-div parent-element
-                                          :class "inspector-playground"))
-           (sections '()))
-      (pg-package-reference pane view-element pg-package)
-      (clog:create-hr view-element)
-      (dolist (cell (playground-cells pg))
-        (let ((section-element (create-playground-view-section
-                                pg cell view-element pane
-                                #'(lambda (el) (clog:place-inside-bottom-of 
-                                                view-element el)))))
-          (push section-element sections)))
-      (setf sections (nreverse sections))
-      (when-let (first-coder (find-if #'coder? sections))
-        (clog:focus first-coder)))))
+  (with-slots (inspector object) pane
+    (if (inspector-playground? inspector)
+      (let* ((pg-package (-> object ensure-playground-package))
+             (pg (-> pg-package make-playground))
+             (view-element (clog:create-div parent-element
+                                            :class "inspector-playground"))
+             (sections '()))
+        (pg-package-reference pane view-element pg-package)
+        (clog:create-hr view-element)
+        (dolist (cell (playground-cells pg))
+          (let ((section-element (create-playground-view-section
+                                  pg cell view-element pane
+                                  #'(lambda (el) (clog:place-inside-bottom-of 
+                                                  view-element el)))))
+            (push section-element sections)))
+        (setf sections (nreverse sections))
+        (when-let (first-coder (find-if #'coder? sections))
+          (clog:focus first-coder)))
+      (let ((span (clog:create-span parent-element :class "inspector-error")))
+        (clog:create-p span :content "Playground disabled")))))
 
 (defun coder? (element)
   (-<> element
