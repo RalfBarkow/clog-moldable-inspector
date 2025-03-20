@@ -369,16 +369,27 @@
           ;; Transclusion: the target is a view that is transcluded
           ;; (see create-view-element). On alt-click, a new inspector
           ;; pane is opened for the object underlying this view.
-          ((string= ref-type "transclusion")
-           (clog:set-on-mouse-click
-            ref-element
-            #'(lambda (obj event)
-                (declare (ignore obj))
-                (when (getf event :alt-key)
-                  (unless (getf event :shift-key)
-                    (close-panes-after inspector pane))
-                  (create-pane inspector (hv:view-object target))))
-            :cancel-event t)))))))
+          ;;
+          ;; Commented out for now. This handler processes all mouse click
+          ;; events and cancels, even those without the alt key. This means
+          ;; that the transcluded view no longer reacts to mouse clicks at all
+          ;; unless they have their own CLOG event handler. For example, a <details>
+          ;; element can no longer be opened or closed.
+          ;; I haven't found a workaround for this yet. CLOG does not seem to have
+          ;; a mechanism for re-dispatching the mouse click event if the &allow-other-keys
+          ;; is not pressed.
+          ;;
+          ;; ((string= ref-type "transclusion")
+          ;;  (clog:set-on-mouse-click
+          ;;   ref-element
+          ;;   #'(lambda (obj event)
+          ;;       (declare (ignore obj))
+          ;;       (when (getf event :alt-key)
+          ;;         (unless (getf event :shift-key)
+          ;;           (close-panes-after inspector pane))
+          ;;         (create-pane inspector (hv:view-object target))))
+          ;;   :cancel-event t))
+)))))
 
 (defun eval-thunk-with-active-button (pane-clog-obj obj target)
   (clog:remove-class obj "inspector-action")
