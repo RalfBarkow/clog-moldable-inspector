@@ -708,12 +708,15 @@ lisp-toplevel[highlight] lisp-symbol[id]:hover {
 (defvar *object* nil)
 (defvar *pane-width* nil)
 
-(defun on-new-inspector (body &key (object *object*) (pane-width *pane-width*) (playground? t))
+(defun on-new-inspector (body &key (object *object*)
+                                   (pane-width *pane-width*)
+                                   (title "Inspector")
+                                   (playground? t))
   (let ((sb (clog:create-style-block (clog:connection-body body))))
     (setf (clog:text sb) *css*))
   (when (typep body 'clog:clog-body)
     (let ((html-document (clog:html-document body)))
-      (setf (clog:title html-document) "Inspector")))
+      (setf (clog:title html-document) title)))
   (let ((inspector (create-inspector body :pane-width pane-width :playground? playground?)))
     (create-pane inspector object)))
 
@@ -763,10 +766,14 @@ is NIL, CLOG-OBJ is assumed to be the parent of the inspector."
 ;; Start a server for an inspector on an arbitraty object
 ;;
 
-(defun clog-serve-inspector (object &key (port 8080) (pane-width "600px") (playground? t))
+(defun clog-serve-inspector (object &key (port 8080)
+                                         (pane-width "600px")
+                                         (title "Inspector")
+                                         (playground? t))
   (clog:initialize
    #'(lambda (body)
        (on-new-inspector body :object object
                               :pane-width pane-width
+                              :title title
                               :playground? playground?))
    :port port))
