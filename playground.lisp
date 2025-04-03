@@ -214,7 +214,7 @@
 
 (hv:defview 👀playground (object t)
   (make-instance 'clog-view
-                 :title "Playground"
+                 :title (hvs:dimmed "Playground")
                  :priority 100
                  :create-fn #'(lambda (pane parent-element)
                                 (create-playground-view pane parent-element))))
