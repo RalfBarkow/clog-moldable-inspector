@@ -772,19 +772,3 @@ is NIL, CLOG-OBJ is assumed to be the parent of the inspector."
 
 (defun clog-inspect-class (string-or-symbol)
  (clog-inspect :object (find-class string-or-symbol)))
-
-;;
-;; Start a server for an inspector on an arbitraty object
-;;
-
-(defun clog-serve-inspector (object &key (port 8080)
-                                         (pane-width "600px")
-                                         (title "Inspector")
-                                         (playground? t))
-  (clog:initialize
-   #'(lambda (body)
-       (on-new-inspector body :object object
-                              :pane-width pane-width
-                              :title title
-                              :playground? playground?))
-   :port port))

@@ -13,7 +13,6 @@
            :clog-inspect-system
            :clog-inspect-class
            :clog-view
-           :clog-serve-inspector
            :on-new-inspector
            :tutorial :*tutorial*))
 
