@@ -5,33 +5,6 @@
 (in-package :clog-moldable-inspector)
 
 ;;
-;; Eval code in a playground
-;;
-
-;; TODO:
-;;  - Search backwards from the cursor position for an in-package form.
-;;  - Find top-level form near the cursor if selection is empty
-;;  - Check selection for valid syntax if non-empty
-
-(defun eval-playground-code (object string selection r1 c1 r2 c2)
-  (format t "R: ~a C: ~a --> R: ~a C: ~a~%" r1 c1 r2 c2)
-  (eval-in-context (if (zerop (length selection))
-                       string
-                       selection)
-                   object))
-
-(defun eval-in-context (string object)
-  (format t "Evaluating: ~%~a~%" string)
-  (let* ((names (hvs:slot-names object))
-         (local-names (mapcar #'(lambda (symbol)
-                                  (list (-> symbol symbol-name intern) symbol))
-                              names)))
-    (eval `(let ((,(intern "*" *package*) ,object))
-             (with-slots ,local-names ,object
-               ,(with-input-from-string (input string)
-                  (read input)))))))
-
-;;
 ;; Playground view
 ;;
 
@@ -63,13 +36,14 @@
          (declare (ignore obj))
          (multiple-value-bind (r1 c1 r2 c2)
              (ace-get-range ace)
-           (let ((text (clog-ace:text-value ace))
-                 (selection (clog-ace:selected-text ace)))
+           (let* ((text (clog-ace:text-value ace))
+                  (lines (str:lines text))
+                  (pos1 (+ c1 1 (length (str:unlines (subseq lines 0 r1)))))
+                  (pos2 (+ c2 1 (length (str:unlines (subseq lines 0 r2))))))
              (with-slots (inspector object) pane
                (unless (getf event :shift-key)
                  (close-panes-after inspector pane))
-               (create-pane inspector (eval-playground-code
-                                           object text selection r1 c1 r2 c2)))))))
+               (create-pane inspector (hvs:playground-eval object pos1 pos2)))))))
     (setf (clog:hiddenp eval-button) t)
     (clog:js-execute ace
                      (format nil
