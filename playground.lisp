@@ -20,8 +20,11 @@
   nil)
 
 (defun create-playground-view (pane parent-element)
-  (let ((ace (clog-ace:create-clog-ace-element parent-element))
-        (eval-button (clog:create-button parent-element :content "Eval")))
+  (let* ((tool-bar (clog:create-div parent-element))
+         (eval-button (clog:create-button tool-bar
+                                          :style "border-style:solid; border-width: 2px; margin: 2px; padding: 2px; display:block; margin-left:auto; margin-right:0"
+                                          :content "Eval"))
+         (ace (clog-ace:create-clog-ace-element parent-element)))
     (clog:set-geometry ace
                        :width (- (clog:client-width parent-element) 5)
                        :height (- (clog:client-height parent-element) 5))
@@ -44,7 +47,6 @@
                (unless (getf event :shift-key)
                  (close-panes-after inspector pane))
                (create-pane inspector (hvs:playground-eval object pos1 pos2)))))))
-    (setf (clog:hiddenp eval-button) t)
     (clog:js-execute ace
                      (format nil
                              "~A.commands.addCommand(
