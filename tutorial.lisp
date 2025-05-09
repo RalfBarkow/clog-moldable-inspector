@@ -129,8 +129,11 @@ can enter Lisp code. When you click on the \"Eval\" button (top right), or type
 Shift-Enter on the keyboard, the top-level form on which the cursor is
 positioned is evaluated and its return value is inspected. When playground
 text is selected, the code being evaluated is the largest subform of a
-top-level form thatfully contains the selection. The playground contents
-are stored as one Lisp code file per class, in the directory ")
+top-level form thatfully contains the selection."))
+      (:p  (hv:esc "Playground code is evaluated with ") (:code (hv:esc "*"))
+           (hv:esc " bound to the object inspected in the current pane."))
+      (:p  (hv:esc "The playground contents are stored as one Lisp code
+file per class, in the directory ")
           (hv:object-ref (hvs:playground-cache-directory) :highlight t))
       (:h4 (hv:esc "Custom views"))
       (:p (hv:esc "Non-standard views are defined for each class (and,
