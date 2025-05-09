@@ -125,12 +125,13 @@ are grouped by package name. You can click on the function name to inspect the
 method for the object's class. You can also click on the triangle on the left
 to run the method and inspect its return value."))
       (:p (:b (hv:esc "Playground")) (hv:esc " shows a text editor in which you
-can enter Lisp code. When you click on the \"Eval\" button, the code is run and
-its return value is inspected. The code is run with ")
-          (hv:object-ref 'cl:*package* :highlight t)
-          (hv:esc " set to a special package that imports all definitions from ")
-          (hv:object-ref (find-package 'common-lisp) :highlight t)
-          (hv:esc " and from the package to which the object's class belongs."))
+can enter Lisp code. When you click on the \"Eval\" button (top right), or type
+Shift-Enter on the keyboard, the top-level form on which the cursor is
+positioned is evaluated and its return value is inspected. When playground
+text is selected, the code being evaluated is the largest subform of a
+top-level form thatfully contains the selection. The playground contents
+are stored as one Lisp code file per class, in the directory ")
+          (hv:object-ref (hvs:playground-cache-directory) :highlight t))
       (:h4 (hv:esc "Custom views"))
       (:p (hv:esc "Non-standard views are defined for each class (and,
 implicitly, its subclasses), via a ")
