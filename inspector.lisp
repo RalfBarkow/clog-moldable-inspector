@@ -276,9 +276,11 @@
 (defun create-title-bar-button (bar content thunk &key (classes "inspector-button"))
   (let ((button (clog:create-button bar :class classes
                                         :content content)))
-    (clog:set-on-click button #'(lambda (obj)
-                                  (declare (ignore obj))
-                                  (hv:eval-thunk thunk)))))
+    (clog:set-on-mouse-click button
+                             #'(lambda (obj event)
+                                 (declare (ignore obj event))
+                                 (hv:eval-thunk thunk))
+                             :cancel-event t)))
 
 (defun create-tabs (pane)
   (with-slots (clog-obj inspector views tab-ids) pane
