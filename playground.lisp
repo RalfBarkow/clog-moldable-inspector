@@ -13,11 +13,17 @@
                  :title (hvs:dimmed "Playground")
                  :priority 100
                  :create-fn #'(lambda (pane parent-element)
-                                (create-playground-view pane parent-element))))
+                                (create-playground-view-or-error pane parent-element))))
 
 ;; Suppress the view for GUI classes
 (hv:defview 👀playground (object hv:gui-class)
   nil)
+
+(defun create-playground-view-or-error (pane parent-element)
+  (if (inspector-playground? (inspector pane))
+      (create-playground-view pane parent-element)
+    (let ((span (clog:create-span parent-element :class "inspector-error")))
+      (clog:create-p span :content "Playground disabled for security reasons. You must install the software on your own computer to get the playground."))))
 
 (defun create-playground-view (pane parent-element)
   (let* ((tool-bar (clog:create-div parent-element))
