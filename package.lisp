@@ -19,4 +19,6 @@
 (trivial-package-local-nicknames:add-package-local-nickname
  :hv :html-inspector-views :clog-moldable-inspector)
 (trivial-package-local-nicknames:add-package-local-nickname
+ :hvi :html-inspector-views/interactive :clog-moldable-inspector)
+(trivial-package-local-nicknames:add-package-local-nickname
  :hvs :html-inspector-views/standard :clog-moldable-inspector)

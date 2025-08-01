@@ -93,22 +93,33 @@
           ;;  - nil, meaning no variable is associated with the input element
           ;;  - a keyword naming a view variable
           ;;  - a cons pair of a keyword and an integer index, defining an item
-          ;;    of an fset:seq that is the value of the variable named by the keyword 
-          (set-var-value state target (funcall (get-input-fn parent-element) html-id))
-          (clog:set-on-input
-           (clog:attach-as-child parent-element html-id)
-           #'(lambda (obj)
-               (declare (ignore obj))
-               (let ((hv:*get-input-fn* (get-input-fn parent-element))
-                     (hv:*get-view-var-fn* #'(lambda (vv) (get-var-value state vv)))
-                     (new-value (funcall (get-input-fn parent-element) html-id)))
-                 (unless (equal new-value (get-var-value state target))
-                   (set-var-value state target new-value)
-                   (fset:do-set (pview (dependent-views state target))
-                     (let* ((html-id (car pview))
-                            (parent-div (clog:attach-as-child parent-element html-id)))
-                       (create-view-element pane parent-div
-                                            (-> pview cdr hv:view-thunk hv:eval-thunk)))))))))))
+          ;;    of an fset:seq that is the value of the variable named by the keyword
+          ;;  - a cell receiving the input value
+          (if (lwcells:cell-p target)
+              ;; Handle interactive views
+              (clog:set-on-input
+               (clog:attach-as-child parent-element html-id)
+               #'(lambda (obj)
+                   (declare (ignore obj))
+                   (setf (lwcells:cell-ref target)
+                         (funcall (get-input-fn parent-element) html-id))))
+              ;; Handle input variables
+              (progn
+                (set-var-value state target (funcall (get-input-fn parent-element) html-id))
+                (clog:set-on-input
+                 (clog:attach-as-child parent-element html-id)
+                 #'(lambda (obj)
+                     (declare (ignore obj))
+                     (let ((hv:*get-input-fn* (get-input-fn parent-element))
+                           (hv:*get-view-var-fn* #'(lambda (vv) (get-var-value state vv)))
+                           (new-value (funcall (get-input-fn parent-element) html-id)))
+                       (unless (equal new-value (get-var-value state target))
+                         (set-var-value state target new-value)
+                         (fset:do-set (pview (dependent-views state target))
+                           (let* ((html-id (car pview))
+                                  (parent-div (clog:attach-as-child parent-element html-id)))
+                             (create-view-element pane parent-div
+                                                  (-> pview cdr hv:view-thunk hv:eval-thunk)))))))))))))
     ;; Second pass: transclusions and parametrized views. The latter
     ;; can only be processed once all view variables have been set
     ;; from the input elements, hence the need for a second pass.
@@ -138,7 +149,17 @@
              (with-slots (parametrized-subviews) state
                (dolist (var (hv:view-vars target))
                  (fset:includef (fset:@ parametrized-subviews var)
-                                (cons html-id target)))))))))))
+                                (cons html-id target))))))
+          ((string= ref-type "subview")
+           (let ((parent-div (clog:attach-as-child parent-element html-id)))
+             (assert (typep target 'hvi:subview))
+             (flet ((update (cell)
+                      (declare (ignore cell))
+                      (create-view-element pane parent-div
+                                           (-> target hvi:subview-thunk hv:eval-thunk))))
+               (dolist (cell (hvi:subview-dependencies target))
+                 (lwcells:add-observer cell #'update))
+               (update nil)))))))))
 
 (defun blocking-js-execute (clog-obj js-code &key (wait-timeout 3))
   (let* ((sem (bordeaux-threads:make-semaphore))
