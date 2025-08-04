@@ -12,7 +12,7 @@
                #:3bmd #:3bmd-ext-code-blocks
                #:fset
                #:html-inspector-views
-               #:html-inspector-views/interactive
+               #:html-inspector-views/reactive
                #:html-inspector-views/standard
                #:alexandria
                #:arrow-macros

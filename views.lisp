@@ -152,12 +152,12 @@
                                 (cons html-id target))))))
           ((string= ref-type "subview")
            (let ((parent-div (clog:attach-as-child parent-element html-id)))
-             (assert (typep target 'hvi:subview))
+             (assert (typep target 'hvr:subview))
              (flet ((update (cell)
                       (declare (ignore cell))
                       (create-view-element pane parent-div
-                                           (-> target hvi:subview-thunk hv:eval-thunk))))
-               (dolist (cell (hvi:subview-dependencies target))
+                                           (-> target hvr:subview-thunk hv:eval-thunk))))
+               (dolist (cell (hvr:subview-dependencies target))
                  (lwcells:add-observer cell #'update))
                (update nil)))))))))
 
