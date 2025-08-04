@@ -15,37 +15,6 @@
   nil)
 
 ;;
-;; Management of parametrized views and their variables
-;;
-
-(defclass view-state ()
-  ((var-values :initform (fset:empty-map nil))
-   (parametrized-subviews :initform (fset:empty-map (fset:empty-set)))))
-
-(defun get-var-value (state place)
-  (with-slots (var-values) state
-    (if (consp place)
-        (fset:@ (fset:@ var-values (car place)) (cdr place))
-        (let ((value (fset:@ var-values place)))
-          (if (typep value 'fset:seq)
-              (fset:convert 'list value)
-              value)))))
-
-(defun set-var-value (state place value)
-  (with-slots (var-values) state
-    (if (consp place)
-        (let* ((seq (or (fset:@ var-values (car place))
-                        (fset:empty-seq nil))))
-          (setf (fset:@ var-values (car place))
-                (fset:with seq (cdr place) value)))
-        (setf (fset:@ var-values place) value))))
-
-(defun dependent-views (state place)
-  (if (consp place)
-      (fset:@ (slot-value state' parametrized-subviews) (car place))
-      (fset:@ (slot-value state' parametrized-subviews) place)))
-
-;;
 ;; Create a view element in the DOM
 ;;
 
@@ -79,87 +48,50 @@
       (blocking-js-execute parent-element (cdr asset))))
   ;; Set event handlers for object references etc.
   (set-event-handlers pane parent-element (hv:view-references view))
-  ;; Process transclusions and interactive elements
-  (let ((state (make-instance 'view-state)))
-    ;; First pass: input elements
-    (dolist (ref (hv:view-references view))
-      (let* ((html-id (car ref))
-             (html-id-parts (str:split "-" html-id))
-             (ref-type (first html-id-parts))
-             (target (cdr ref)))
-        (when (and (string= ref-type "input")
-                   target)
-          ;; The target of an input reference is one of:
-          ;;  - nil, meaning no variable is associated with the input element
-          ;;  - a keyword naming a view variable
-          ;;  - a cons pair of a keyword and an integer index, defining an item
-          ;;    of an fset:seq that is the value of the variable named by the keyword
-          ;;  - a cell receiving the input value
-          (if (lwcells:cell-p target)
-              ;; Handle interactive views
-              (clog:set-on-input
-               (clog:attach-as-child parent-element html-id)
-               #'(lambda (obj)
-                   (declare (ignore obj))
-                   (setf (lwcells:cell-ref target)
-                         (funcall (get-input-fn parent-element) html-id))))
-              ;; Handle input variables
-              (progn
-                (set-var-value state target (funcall (get-input-fn parent-element) html-id))
-                (clog:set-on-input
-                 (clog:attach-as-child parent-element html-id)
-                 #'(lambda (obj)
-                     (declare (ignore obj))
-                     (let ((hv:*get-input-fn* (get-input-fn parent-element))
-                           (hv:*get-view-var-fn* #'(lambda (vv) (get-var-value state vv)))
-                           (new-value (funcall (get-input-fn parent-element) html-id)))
-                       (unless (equal new-value (get-var-value state target))
-                         (set-var-value state target new-value)
-                         (fset:do-set (pview (dependent-views state target))
-                           (let* ((html-id (car pview))
-                                  (parent-div (clog:attach-as-child parent-element html-id)))
-                             (create-view-element pane parent-div
-                                                  (-> pview cdr hv:view-thunk hv:eval-thunk)))))))))))))
-    ;; Second pass: transclusions and parametrized views. The latter
-    ;; can only be processed once all view variables have been set
-    ;; from the input elements, hence the need for a second pass.
-    (dolist (ref (hv:view-references view))
-      (let* ((html-id (car ref))
-             (html-id-parts (str:split "-" html-id))
-             (ref-type (first html-id-parts))
-             (target (cdr ref)))
-        (cond
-          ;; The target of a transclusion is a view, which is inserted
-          ;; as a child of the div referred to by the html-id.
-          ((string= ref-type "transclusion")
-           (let ((parent-div (clog:attach-as-child parent-element html-id)))
-             (assert (typep target 'hv:view))
-             (create-view-element pane parent-div target)))
-          ;; The target of a psnippet reference is a
-          ;; parametrized-subview object. The snippet is created by
-          ;; calling the generating function, and inserted as a child
-          ;; of the div referred to by the html-id.
-          ((string= ref-type "pview")
-           (let ((hv:*get-input-fn* (get-input-fn parent-element))
-                 (hv:*get-view-var-fn* #'(lambda (vv) (get-var-value state vv)))
-                 (parent-div (clog:attach-as-child parent-element html-id)))
-             (assert (typep target 'hv:parametrized-subview))
-             (create-view-element pane parent-div
-                                  (-> target hv:view-thunk hv:eval-thunk))
-             (with-slots (parametrized-subviews) state
-               (dolist (var (hv:view-vars target))
-                 (fset:includef (fset:@ parametrized-subviews var)
-                                (cons html-id target))))))
-          ((string= ref-type "subview")
-           (let ((parent-div (clog:attach-as-child parent-element html-id)))
-             (assert (typep target 'hvr:subview))
-             (flet ((update (cell)
-                      (declare (ignore cell))
-                      (create-view-element pane parent-div
-                                           (-> target hvr:subview-thunk hv:eval-thunk))))
-               (dolist (cell (hvr:subview-dependencies target))
-                 (lwcells:add-observer cell #'update))
-               (update nil)))))))))
+  ;; Process transclusions and reactive elements
+  (dolist (ref (hv:view-references view))
+    (let* ((html-id (car ref))
+           (html-id-parts (str:split "-" html-id))
+           (ref-type (first html-id-parts))
+           (target (cdr ref)))
+      (cond
+        ;; The target of a transclusion is a view, which is inserted
+        ;; as a child of the div referred to by the html-id.
+        ((string= ref-type "transclusion")
+         (let ((parent-div (clog:attach-as-child parent-element html-id)))
+           (assert (typep target 'hv:view))
+           (create-view-element pane parent-div target)))
+        ;; The target of an input reference is a cell receiving the input value.
+        ((string= ref-type "input")
+         (assert (lwcells:cell-p target))
+         (clog:set-on-input
+          (clog:attach-as-child parent-element html-id)
+         #'(lambda (obj)
+             (declare (ignore obj))
+             (setf (lwcells:cell-ref target)
+                   (get-input parent-element html-id)))))
+        ((string= ref-type "subview")
+         (let ((parent-div (clog:attach-as-child parent-element html-id)))
+           (assert (typep target 'hvr:subview))
+           (flet ((update (cell)
+                    (declare (ignore cell))
+                    (create-view-element pane parent-div
+                                         (-> target hvr:subview-thunk hv:eval-thunk))))
+             (dolist (cell (hvr:subview-dependencies target))
+               (lwcells:add-observer cell #'update))
+             (update nil))))))))
+
+(defun get-input (clog-obj html-id)
+  (let* ((element (clog:attach-as-child clog-obj html-id
+                                        :clog-type 'clog:clog-form-element))
+         (type (clog:attribute element "type")))
+    (cond
+      ((or (string= type "checkbox")
+           (string= type "radio"))
+       (if (string= "true" (clog:property element "checked"))
+           (clog:value element)
+           nil))
+      (t (clog:value element)))))
 
 (defun blocking-js-execute (clog-obj js-code &key (wait-timeout 3))
   (let* ((sem (bordeaux-threads:make-semaphore))

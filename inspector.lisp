@@ -396,30 +396,10 @@
 (defun eval-thunk-with-active-button (pane-clog-obj obj target)
   (clog:remove-class obj "inspector-action")
   (clog:add-class obj "inspector-action-active")
-  (let* ((hv:*get-input-fn* (get-input-fn pane-clog-obj))
-         (result (hv:eval-thunk target)))
+  (let ((result (hv:eval-thunk target)))
     (clog:remove-class obj "inspector-action-active")
     (clog:add-class obj "inspector-action")
     result))
-
-(defun get-input-fn (clog-obj)
-  #'(lambda (html-id)
-      (let* ((element (clog:attach-as-child clog-obj html-id
-                                            :clog-type 'clog:clog-form-element))
-             (type (clog:attribute element "type")))
-        (cond
-          ((or (string= type "checkbox")
-               (string= type "radio"))
-           (let ((v
-                   (if (string= "true" (clog:property element "checked"))
-                       (clog:value element)
-                       nil)))
-             v))
-          (t (clog:value element))))))
-
-(defun set-view-var-fn  (clog-obj)
-  #'(lambda (id value)
-      nil))
 
 ;;
 ;; CSS
