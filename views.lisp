@@ -75,8 +75,11 @@
            (assert (typep target 'hvr:subview))
            (flet ((update (cell)
                     (declare (ignore cell))
-                    (create-view-element pane parent-div
-                                         (-> target hvr:subview-thunk hv:eval-thunk))))
+                    (let ((subview (-> target
+                                     hvr:subview-thunk
+                                     hv:eval-thunk)))
+                      (when subview
+                        (create-view-element pane parent-div subview)))))
              (dolist (cell (hvr:subview-dependencies target))
                (lwcells:add-observer cell #'update))
              (update nil))))))))
