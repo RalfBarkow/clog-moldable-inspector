@@ -263,3 +263,67 @@ implementation calls ")
           (hv:esc ", which returns a plain-text representation of an object.
 In most cases, specializing this function is sufficient. Check out its
 \"Methods\" view to see examples!")))))
+
+(hv:defview 👀forms (object tutorial)
+  (hv:html-view :title "Forms" :priority 6
+    (hv:html
+      (hv:esc "You can use input elements in views, and retrieve their values
+in the code run by action and eval buttons. Here are some examples. Alt-click
+the view name to see the source code!")
+      (:br)
+      (:br)
+      (:div
+       (let ((text-cell (hvr:input :label "Text: " :type :text)))
+         (hv:eval-button "Get value" (hv:thunk (lwcells:cell-ref text-cell)))))
+      (:br)
+      (:div
+       (let ((search-cell (hvr:input :label "Search: " :type :search)))
+         (hv:eval-button "Get value" (hv:thunk (lwcells:cell-ref search-cell)))))
+      (:br)
+      (:div
+       (let ((number-cell (hvr:input :label "Number: " :type :number)))
+         (hv:eval-button "Get value" (hv:thunk (lwcells:cell-ref number-cell)))))
+      (:br)
+        ;; (:div
+        ;;  (:label :for a-range (hv:esc "Range: "))
+        ;;  (:input :type "range" :id a-range
+        ;;          :min 1 :max 10)
+        ;;  (hv:eval-button "Get value" (hv:thunk (hv:get-input a-range))))
+        ;; (:br)
+      (:div
+       (let ((email-cell (hvr:input :label "E-mail: " :type :email)))
+         (hv:eval-button "Get value" (hv:thunk (lwcells:cell-ref email-cell)))))
+      (:br)
+      (:div
+       (let ((pwd-cell (hvr:input :label "Password: " :type :password)))
+         (hv:eval-button "Get value" (hv:thunk (lwcells:cell-ref pwd-cell)))))
+      (:br)
+      (:div
+       (let ((date-cell (hvr:input :label "Date: " :type :date)))
+         (hv:eval-button "Get value" (hv:thunk (lwcells:cell-ref date-cell)))))
+      (:br)
+      (:div
+       (let ((datetime-cell (hvr:input :label "Date/time: " :type :datetime-local)))
+         (hv:eval-button "Get value" (hv:thunk (lwcells:cell-ref datetime-cell)))))
+      (:br)
+      (:div
+       (let ((color-cell (hvr:input :label "Color: " :type :color)))
+         (hv:eval-button "Get value" (hv:thunk (lwcells:cell-ref color-cell)))))
+      (:br)
+      (:div
+       (let ((checkbox-cell (hvr:checkboxes '(("One" . "one")
+                                              ("Two" . "two"))
+                                            :label "Select your choices:")))
+         (hv:eval-button "Get value" (hv:thunk (lwcells:cell-ref checkbox-cell)))))
+      (:br)
+      (:div
+       (let ((radio-cell (hvr:radio-buttons '(("One" . "one")
+                                              ("Two" . "two"))
+                                            :label "Make your choice:")))
+         (hv:eval-button "Get value" (hv:thunk (lwcells:cell-ref radio-cell)))))
+      (:br)
+      (:div
+       (let ((select-cell (hvr:select '(("One" . "one")
+                                        ("Two" . "two"))
+                            :label "Make your choice:")))
+         (hv:eval-button "Get value" (hv:thunk (lwcells:cell-ref select-cell))))))))
