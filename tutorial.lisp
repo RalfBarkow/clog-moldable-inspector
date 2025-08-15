@@ -284,12 +284,10 @@ the view name to see the source code!")
        (let ((number-cell (hvr:input :label "Number: " :type :number)))
          (hv:eval-button "Get value" (hv:thunk (lwcells:cell-ref number-cell)))))
       (:br)
-        ;; (:div
-        ;;  (:label :for a-range (hv:esc "Range: "))
-        ;;  (:input :type "range" :id a-range
-        ;;          :min 1 :max 10)
-        ;;  (hv:eval-button "Get value" (hv:thunk (hv:get-input a-range))))
-        ;; (:br)
+      (:div
+       (let ((range-cell (hvr:input :label "Range: " :type :range :min "1" :max "10")))
+         (hv:eval-button "Get value" (hv:thunk (lwcells:cell-ref range-cell)))))
+      (:br)
       (:div
        (let ((email-cell (hvr:input :label "E-mail: " :type :email)))
          (hv:eval-button "Get value" (hv:thunk (lwcells:cell-ref email-cell)))))
