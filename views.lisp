@@ -70,6 +70,15 @@
              (declare (ignore obj))
              (setf (lwcells:cell-ref target)
                    (get-input parent-element html-id)))))
+        ;; The target of a change reference is a cell receiving the input value.
+        ((string= ref-type "change")
+         (assert (lwcells:cell-p target))
+         (clog:set-on-change
+          (clog:attach-as-child parent-element html-id)
+         #'(lambda (obj)
+             (declare (ignore obj))
+             (setf (lwcells:cell-ref target)
+                   (get-input parent-element html-id)))))
         ((string= ref-type "subview")
          (let ((parent-div (clog:attach-as-child parent-element html-id)))
            (assert (typep target 'hvr:subview))
