@@ -13,8 +13,7 @@
            :clog-inspect-system
            :clog-inspect-class
            :clog-view
-           :on-new-inspector
-           :tutorial :*tutorial*))
+           :on-new-inspector))
 
 (trivial-package-local-nicknames:add-package-local-nickname
  :hv :html-inspector-views :clog-moldable-inspector)

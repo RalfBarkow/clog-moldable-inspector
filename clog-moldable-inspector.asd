@@ -24,8 +24,7 @@
                (:file "svg-buttons")
                (:file "inspector")
                (:file "views")
-               (:file "playground")
-               (:file "tutorial")))
+               (:file "playground")))
 
 (asdf:defsystem #:clog-moldable-inspector/tools
   :depends-on (#:clog-moldable-inspector
