@@ -652,9 +652,6 @@ button {
 .inspector-code-cell:focus {
   outline-style: solid;
 }
-pre {
-  margin: 0 0;
-}
 lisp-toplevel[highlight] {
   display: block;
   background-color: #ddd;
