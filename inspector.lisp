@@ -687,6 +687,9 @@ lisp-toplevel[highlight] a:hover {
 lisp-toplevel[highlight] lisp-symbol[id]:hover {
   background-color: #bbb;
 }
+.code-snippet {
+  margin-left: 10px;
+}
 ")
 
 ;;
