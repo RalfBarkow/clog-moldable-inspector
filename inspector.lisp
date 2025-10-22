@@ -407,6 +407,12 @@
 
 (defparameter *css*
 "
+body {
+  font-family: 'Noto Sans', 'Tahoma', 'Verdana', 'Arial', sans-serif;
+}
+math {
+  font-family: 'Noto Sans Math', math;
+}
 button {
   font-size: 100%;
   font-family: inherit;
