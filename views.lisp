@@ -160,6 +160,9 @@
 (defmethod hvs:file-content-view ((type (eql :md)) pathname)
   (text-view pathname "markdown"))
 
+(defmethod hvs:file-content-view ((type (eql :org)) pathname)
+  (text-view pathname "text"))
+
 (defmethod hvs:file-content-view ((type (eql :txt)) pathname)
   (text-view pathname "text"))
 
