@@ -8,7 +8,7 @@
 ;; Playground view
 ;;
 
-(hv:defview 👀playground (object t)
+(hv:defview hv:👀playground (object t)
   (make-instance 'clog-view
                  :title (hvs:dimmed "Playground")
                  :priority 100
