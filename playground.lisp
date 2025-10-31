@@ -16,7 +16,7 @@
                                 (create-playground-view pane parent-element))))
 
 ;; Suppress the view for GUI classes
-(hv:defview 👀playground (object hv:gui-class)
+(hv:defview hv:👀playground (object hv:gui-class)
   nil)
 
 (defun create-playground-view (pane parent-element)
