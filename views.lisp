@@ -28,19 +28,21 @@
                    (format nil
                            "window.currentInspectorView = document.getElementById(\"~a\");"
                            (clog:html-id parent-element)))
-  (dolist (asset (reverse (hv:view-assets view)))
-    (case (car asset)
-      (:path (clog-connection:add-plugin-path
-              (str:concat "^" (cadr asset))
-              (caddr asset)))
-      (:js (clog:load-script
-            (clog:html-document (clog:connection-body parent-element))
-            (cdr asset)
-            :load-only-once t))
-      (:css (clog:load-css
-             (clog:html-document (clog:connection-body parent-element))
-             (cdr asset)
-             :load-only-once t))))
+  (when-let (body (clog:connection-body parent-element))
+    ;; If body is nil, the connection has already been closed.
+    (dolist (asset (reverse (hv:view-assets view)))
+      (case (car asset)
+        (:path (clog-connection:add-plugin-path
+                (str:concat "^" (cadr asset))
+                (caddr asset)))
+        (:js (clog:load-script
+              (clog:html-document body)
+              (cdr asset)
+              :load-only-once t))
+        (:css (clog:load-css
+               (clog:html-document body)
+               (cdr asset)
+               :load-only-once t)))))
   (setf (clog:inner-html parent-element) (hv:view-html view))
   ;; Run scripts from the asset list
   (dolist (asset (hv:view-assets view))
@@ -106,23 +108,24 @@
       (t (clog:value element)))))
 
 (defun blocking-js-execute (clog-obj js-code &key (wait-timeout 3))
-  (let* ((sem (bordeaux-threads:make-semaphore))
-         (document (clog:html-document (clog:connection-body clog-obj)))
-         (token (symbol-name (gensym)))
-         (code-with-trigger
-           (format nil "~A;$(clog['document']).trigger('on-load-script','~A')"
-                   js-code token)))
-    (flet ((on-load (obj received-token)
-             (declare (ignore obj))
-             (when (equalp token received-token)
-               (bordeaux-threads:signal-semaphore sem))))
-      (clog:set-on-load-script document #'on-load :one-time t)
-      (clog:js-execute clog-obj code-with-trigger)
-      (clog:flush-connection-cache clog-obj)
-      (bordeaux-threads:wait-on-semaphore sem :timeout wait-timeout)))
-  ;; It's not as blocking as it should be. As a workaround, wait
-  ;; for a second before continuing.
-  (sleep 1))
+  (when-let (body (clog:connection-body clog-obj))
+    (let* ((sem (bordeaux-threads:make-semaphore))
+           (document (clog:html-document body))
+           (token (symbol-name (gensym)))
+           (code-with-trigger
+             (format nil "~A;$(clog['document']).trigger('on-load-script','~A')"
+                     js-code token)))
+      (flet ((on-load (obj received-token)
+               (declare (ignore obj))
+               (when (equalp token received-token)
+                 (bordeaux-threads:signal-semaphore sem))))
+        (clog:set-on-load-script document #'on-load :one-time t)
+        (clog:js-execute clog-obj code-with-trigger)
+        (clog:flush-connection-cache clog-obj)
+        (bordeaux-threads:wait-on-semaphore sem :timeout wait-timeout)))
+    ;; It's not as blocking as it should be. As a workaround, wait
+    ;; for a second before continuing.
+    (sleep 1)))
 
 ;;
 ;; File content view for text files
