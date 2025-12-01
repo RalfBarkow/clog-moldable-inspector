@@ -30,19 +30,22 @@
                            (clog:html-id parent-element)))
   (when-let (body (clog:connection-body parent-element))
     ;; If body is nil, the connection has already been closed.
-    (dolist (asset (reverse (hv:view-assets view)))
-      (case (car asset)
-        (:path (clog-connection:add-plugin-path
-                (str:concat "^" (cadr asset))
-                (caddr asset)))
-        (:js (clog:load-script
-              (clog:html-document body)
-              (cdr asset)
-              :load-only-once t))
-        (:css (clog:load-css
-               (clog:html-document body)
-               (cdr asset)
-               :load-only-once t)))))
+    (let (paths)
+      (dolist (asset (reverse (hv:view-assets view)))
+        (case (first asset)
+          (:path (clog-connection:add-plugin-path
+                  (str:concat "^" (second asset))
+                  (third asset))
+                 (pushnew (rest asset) paths
+                          :test #'equal :key #'first))
+          (:js (clog:load-script
+                (clog:html-document body)
+                (auto-version (rest asset) paths)
+                :load-only-once t))
+          (:css (clog:load-css
+                 (clog:html-document body)
+                 (auto-version (rest asset) paths)
+                 :load-only-once t))))))
   (setf (clog:inner-html parent-element) (hv:view-html view))
   ;; Run scripts from the asset list
   (dolist (asset (hv:view-assets view))
@@ -94,6 +97,18 @@
              (dolist (cell (hvr:subview-dependencies target))
                (lwcells:add-observer cell #'update))
              (update nil))))))))
+
+(defun auto-version (asset-url paths)
+  (or (dolist (path paths)
+        (let ((url-prefix (first path))
+              (directory (second path)))
+          (when (str:starts-with? url-prefix asset-url)
+            (let* ((rest-url (str:substring (length url-prefix) nil asset-url))
+                   (file (merge-pathnames rest-url (str:concat directory "/")))
+                   (date (and (uiop:file-exists-p file)
+                              (file-write-date file))))
+              (return (format nil "~A?date=~A" asset-url date))))))
+      asset-url))
 
 (defun get-input (clog-obj html-id)
   (let* ((element (clog:attach-as-child clog-obj html-id
@@ -192,6 +207,22 @@
 
 (defmethod hvs:file-content-view ((type (eql :csv)) pathname)
   (text-view pathname "text"))
+
+;; Action buttons for loading JS and CSS files
+
+(defmethod hvs:file-content-action-buttons ((type (eql :js)) pathname)
+  (hv:action-button "Load"
+                    (hv:thunk (clog:load-script
+                               nil ;; (clog:html-document body)
+                               pathname))
+                    "Load JS code into browser"))
+
+(defmethod hvs:file-content-action-buttons ((type (eql :css)) pathname)
+  (hv:action-button "Load"
+                    (hv:thunk (clog:load-css
+                               nil ;; (clog:html-document body)
+                               pathname))
+                    "Load CSS file into browser"))
 
 ;;
 ;; Views on the clog-obj hierarchy
