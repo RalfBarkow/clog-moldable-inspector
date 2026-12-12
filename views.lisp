@@ -156,9 +156,10 @@
 
 (defun ace-view (parent-element pathname ace-mode)
   (let ((ace-element (clog-ace:create-clog-ace-element parent-element)))
-    (clog:set-geometry ace-element
-                       :width (- (clog:client-width parent-element) 5)
-                       :height (- (clog:client-height parent-element) 5))
+    ;; Ace's renderer already observes its container for size changes.
+    (clog:set-styles ace-element '(("width" "100%")
+                                   ("height" "100%")
+                                   ("box-sizing" "border-box")))
     (clog-ace:resize ace-element)
     (setf (clog-ace:font-size ace-element) 14)
     (setf (clog-ace:text-value ace-element)
